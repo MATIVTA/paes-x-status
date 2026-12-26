@@ -153,7 +153,7 @@
         icono: 'monitor', label: 'Estado del PC',
         chip: '<span class="chip ok">' + esc(actividad) + '</span>',
         valor: disco,
-        sub: 'En línea, latido de hace ' + hace(hw.laptop.ultimo) + ' · ' + esc(hw.laptop.maquina || '') + '. Obsidian ' + hace(k.obsidian.ultima) + '.',
+        sub: 'En línea, latido ' + hace(hw.laptop.ultimo) + ' · ' + esc(hw.laptop.maquina || '') + '. Obsidian ' + hace(k.obsidian.ultima) + '.',
       });
     } else {
       pc = kpiHTML({
