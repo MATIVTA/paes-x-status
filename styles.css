@@ -348,3 +348,7 @@ body.pulso-vivo .kpi-hw .hw-fila.luz-naranja { animation: pulso-naranja 1.4s eas
 body.pulso-vivo .kpi-hw .hw-fila.luz-cian { animation: pulso-cian 1.4s ease-in-out infinite; }
 body.pulso-vivo .franja .ind.luz-naranja { animation: pulso-naranja 1.4s ease-in-out infinite; }
 body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out infinite; }
+
+/* tarjetas de lo que está en vuelo (sin issue) */
+.cola-fila.vivo .proy { color: var(--naranja); }
+.cola-fila.vivo { border-style: dashed; }
