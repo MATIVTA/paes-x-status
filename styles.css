@@ -186,3 +186,27 @@ body{
   .dato b{white-space:normal;overflow:visible}
   .accesos a,.acceso-pendiente,.pestanas button{padding:8px 12px;font-size:12px}
 }
+
+
+/* ---------- cola de trabajo ---------- */
+.cola-grupos { display: grid; gap: 14px; }
+@media (min-width: 900px) { .cola-grupos { grid-template-columns: repeat(2, 1fr); } }
+.cola-grupo h3 {
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--gris); margin: 0 0 6px; display: flex; align-items: center; gap: 8px;
+}
+.cola-grupo h3 .cuenta { color: var(--blanco); font-weight: 600; letter-spacing: 0; }
+.cola-fila {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  padding: 7px 10px; margin-bottom: 5px; border-radius: 10px;
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .05);
+  color: inherit; text-decoration: none; font-size: 13px; line-height: 1.35;
+}
+.cola-fila:hover { border-color: rgba(0, 225, 205, .45); }
+.cola-fila .proy { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--cian); }
+.cola-fila .num { color: var(--gris); font-variant-numeric: tabular-nums; }
+.cola-fila .area { color: var(--gris); }
+.cola-fila .titulo { color: var(--blanco); }
+.cola-fila.curso { border-color: rgba(255, 85, 0, .6); box-shadow: inset 3px 0 0 var(--naranja); }
+.cola-fila.curso .proy { color: var(--naranja); }
+.cola-vacio { color: var(--gris); font-size: 13px; padding: 4px 2px; }
