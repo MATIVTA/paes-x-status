@@ -150,29 +150,20 @@
   }
 
   /* ---------- cola de trabajo ---------- */
-  let NOMBRES_COLA = {};
-
   function nombreCorto(it) {
-    return NOMBRES_COLA[String(it.n)] || '';
+    // El Worker manda el titulo publico ya resuelto: linea "Publico:" del
+    // issue, o el titulo limpio si el repo es publico, o nada.
+    return it.publico ? it.titulo || '' : '';
   }
 
   function filaCola(p, it, curso) {
     const partes = ['<span class="proy">' + esc(p.nombre) + '</span>', '<span class="num">#' + it.n + '</span>'];
     const corto = nombreCorto(it);
     if (corto) partes.push('<span class="titulo">' + esc(corto) + '</span>');
-    if (it.area && !corto) partes.push('<span class="area">' + esc(it.area) + '</span>');
-    if (it.titulo) partes.push('<span class="titulo">' + esc(it.titulo) + '</span>');
+    else if (it.titulo) partes.push('<span class="titulo">' + esc(it.titulo) + '</span>');
+    if (!corto && !it.titulo && it.area) partes.push('<span class="area">' + esc(it.area) + '</span>');
     return '<a class="cola-fila' + (curso ? ' curso' : '') + '" href="' + esc(it.url || p.url || '#') + '" target="_blank" rel="noopener">' +
       partes.join('') + '</a>';
-  }
-
-  async function cargarNombres() {
-    try {
-      const r = await fetch('./cola.json?t=' + Date.now(), { cache: 'no-store' });
-      if (r.ok) NOMBRES_COLA = await r.json();
-    } catch (e) {
-      NOMBRES_COLA = {};
-    }
   }
 
   let COLUMNA_KANBAN = 'siguiente';
@@ -181,12 +172,13 @@
     const cont = $('#kanban');
     if (!cont) return;
     const proyectos = (estado.datos.proyectos || []).filter((p) => estado.tab === 'todo' || p.id === estado.tab);
-    const enCurso = [], siguiente = [], cerradasFilas = [];
+    const enCurso = [], siguiente = [], cerradasFilas = [], okFilas = [];
     let cerradasHoy = 0;
     for (const p of proyectos) {
       const c = p.cola || {};
       for (const it of (c.en_curso || [])) enCurso.push(filaCola(p, it, true));
       for (const it of (c.siguiente || [])) siguiente.push(filaCola(p, it, false));
+      for (const it of (c.esperando_ok || [])) okFilas.push(filaCola(p, it, false));
       for (const it of (c.cerradas_hoy_items || [])) cerradasFilas.push(filaCola(p, it, false));
       cerradasHoy += c.cerradas_hoy || 0;
     }
@@ -203,8 +195,12 @@
           '<span class="titulo">frente activo</span><span class="area">último commit ' + hace(p.ultimo_commit.fecha) + '</span></div>');
       }
     }
-    const ok = (estado.datos.decisiones && estado.datos.decisiones.items) || [];
-    const okFilas = ok.map((t) => '<div class="cola-fila"><span class="titulo">' + esc(t) + '</span></div>');
+    // Si ningún issue lleva la etiqueta esperando-ok, se muestra la lista de la
+    // bóveda (00-Inicio.md) para no dejar la columna vacía.
+    if (!okFilas.length) {
+      const deBoveda = (estado.datos.decisiones && estado.datos.decisiones.items) || [];
+      for (const t of deBoveda) okFilas.push('<div class="cola-fila"><span class="titulo">' + esc(t) + '</span></div>');
+    }
 
     const columna = (id, titulo, filas, cuenta, vacio, tope) => {
       const visibles = filas.slice(0, tope || 8);
@@ -467,8 +463,8 @@
       : 'sin commits';
 
     const abiertas = p.issues_abiertas.slice(0, 5).map((i) => {
-      // En repos privados nunca va el título crudo: se usa el nombre corto
-      // público de cola.json, el mismo que en la cola.
+      // En repos privados nunca va el título crudo: se usa el título público
+      // que resolvió el Worker ("Publico:" del issue, o el título si es público).
       const corto = nombreCorto(i);
       const texto = corto || (p.privado ? '' : (i.titulo || ''));
       return '<li><span class="num">#' + i.n + '</span>' +
@@ -516,7 +512,6 @@
   async function pintar(d) {
     estado.datos = d;
     $('#sello').textContent = 'Actualizado ' + fechaCorta(d.generado);
-    await cargarNombres();
     dibujarFranja();
     dibujarKanban();
     dibujarKpis();
