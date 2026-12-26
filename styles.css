@@ -190,7 +190,6 @@ body{
 
 /* ---------- cola de trabajo ---------- */
 .cola-grupos { display: grid; gap: 14px; }
-@media (min-width: 900px) { .cola-grupos { grid-template-columns: repeat(2, 1fr); } }
 .cola-grupo h3 {
   font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
   color: var(--gris); margin: 0 0 6px; display: flex; align-items: center; gap: 8px;
