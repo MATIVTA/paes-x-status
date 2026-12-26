@@ -41,9 +41,11 @@
 
   <section class="franja" id="franja" aria-label="Indicadores clave"></section>
 
-  <section class="bloque bloque-kanban">
+  <section class="bloque bloque-kanban" id="cola-bloque">
     <div class="bloque-cabecera">
-      <h2>Cola de trabajo</h2>
+      <button type="button" class="plegable" id="cola-toggle" aria-expanded="true" aria-controls="kanban">
+        <span class="flecha" aria-hidden="true">▾</span> Cola de trabajo
+      </button>
       <span class="sello-mini" id="cola-sello"></span>
     </div>
     <nav class="kanban-tabs" id="kanban-tabs" role="tablist" aria-label="Columnas de la cola">
