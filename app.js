@@ -142,13 +142,18 @@
     const sync = sincronizando ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato';
     const edad = hw.laptop.edad_seg;
     const fresco = edad != null && edad < 300;
+    const pulso = hw.pulso || {};
+    const baseC = activo ? 'luz-naranja' : '';
+    const baseE = sincronizando ? 'luz-cian' : activo ? 'luz-naranja' : '';
     const filas =
       '<div class="hw-fila"><span class="hw-k">Laptop</span><span class="hw-v">' + esc(hw.laptop.maquina || 'en línea') +
       '</span><span class="chip ' + (estado === 'activo' ? 'ok' : 'pend') + '">' + estado + enCurso + '</span></div>' +
-      '<div class="hw-fila' + (activo ? ' luz-naranja' : '') + '"><span class="hw-k">Disco C:</span><span class="hw-v">' + c + '</span></div>' +
-      '<div class="hw-fila' + (sincronizando ? ' luz-cian' : activo ? ' luz-naranja' : '') + '"><span class="hw-k">Disco E:</span><span class="hw-v">' + e + '</span></div>' +
+      '<div class="hw-fila' + (baseC ? ' ' + baseC : '') + '" data-luz="c" data-luz-base="' + baseC + '"><span class="hw-k">Disco C:</span><span class="hw-v">' + c + '</span></div>' +
+      '<div class="hw-fila' + (baseE ? ' ' + baseE : '') + '" data-luz="e" data-luz-base="' + baseE + '"><span class="hw-k">Disco E:</span><span class="hw-v">' + e + '</span></div>' +
       '<div class="hw-fila' + (sincronizando ? ' luz-cian' : '') + '"><span class="hw-k">Sync</span><span class="hw-v">' + sync +
-      '</span><span class="hw-sub"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i> latido ' + hace(hw.laptop.ultimo) + '</span></div>';
+      '</span><span class="hw-sub"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i> latido ' + hace(hw.laptop.ultimo) + '</span></div>' +
+      '<div class="hw-pulso"><i class="punto ' + (pulso.activo ? 'ok' : 'ambar') + '"></i>' +
+      '<span id="pulso-chip">' + (pulso.activo ? 'leyendo y escribiendo' : 'disco en reposo') + '</span></div>';
     return '<article class="kpi kpi-hw" data-panel="hw">' +
       '<div class="kpi-icono">' + (ICONOS.monitor || ICONOS.base) + '</div>' +
       '<div class="kpi-label">Hardware</div>' + filas + '</article>';
@@ -277,8 +282,10 @@
     const kvOk = (kv.estado === 'ok' || kv.estado === 'cache') && kv.usadas != null;
 
     // valor frente a su tope real, siempre
-    const ind = (k, valor, tope, s, clase) =>
-      '<div class="ind' + (clase ? ' ' + clase : '') + '" data-panel="' +
+    const ind = (k, valor, tope, s, clase, luz) =>
+      '<div class="ind' + (clase ? ' ' + clase : '') + '"' +
+        (luz ? ' data-luz="' + luz + '" data-luz-base="' + (clase || '') + '"' : '') +
+        ' data-panel="' +
         (k.indexOf('KV') === 0 ? 'kv' : k.indexOf('Visitas') === 0 ? 'visitas' : k.indexOf('Disco') === 0 ? 'hw' : '') + '">' +
       '<span class="ind-k">' + k + '</span>' +
       '<span class="ind-v">' + valor + (tope ? ' <em>/ ' + tope + '</em>' : '') + '</span>' +
@@ -286,9 +293,9 @@
 
     cont.innerHTML =
       ind('Disco C:', vivo && c ? nf1.format(c.libre_gb) : '—', vivo && c ? nf1.format(c.total_gb) + ' GB' : '',
-        vivo ? 'GB libres' : 'sin latido', vivo ? (activo ? 'luz-naranja' : '') : 'pend') +
+        vivo ? 'GB libres' : 'sin latido', vivo ? (activo ? 'luz-naranja' : '') : 'pend', 'c') +
       ind('Disco E:', vivo && e.montado ? nf1.format(e.libre_gb) : '—', vivo && e.montado ? nf1.format(e.total_gb) + ' GB' : '',
-        vivo && e.montado ? 'GB libres' : 'sin montar', vivo && e.montado ? (sincronizando ? 'luz-cian' : activo ? 'luz-naranja' : '') : 'pend') +
+        vivo && e.montado ? 'GB libres' : 'sin montar', vivo && e.montado ? (sincronizando ? 'luz-cian' : activo ? 'luz-naranja' : '') : 'pend', 'e') +
       ind('Workers 24 h', pet.estado === 'ok' ? nf.format(pet.valor) : '—', '100.000',
         pet.estado === 'ok' ? 'peticiones' : 'pendiente', pet.estado === 'ok' ? '' : 'pend') +
       ind('KV hoy', kvOk ? nf.format(kv.usadas) : '—', '1.000',
@@ -532,6 +539,14 @@
         fila('Disco E:', e.montado ? nf1.format(e.libre_gb) + ' / ' + nf1.format(e.total_gb) + ' GB' : 'sin montar') +
         fila('Sync', hw.sincronizando === true ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato') +
         fila('Actividad', act.estado ? esc(act.estado) + (act.accion ? ' · ' + esc(act.accion) : '') : 'sin dato') +
+        fila('Pulso del disco', (function () {
+          const p = hw.pulso || {};
+          if (p.edad_seg == null) return 'sin pulso';
+          if (!p.activo) return 'en reposo (' + segundos(p.edad_seg) + ')';
+          const lee = p.lectura_bps != null ? tasa(p.lectura_bps) : '—';
+          const escr = p.escritura_bps != null ? tasa(p.escritura_bps) : '—';
+          return 'leyendo ' + lee + ' · escribiendo ' + escr;
+        })()) +
         fila('Última orden', act.ultima ? fechaCorta(act.ultima) : '—') +
         '</div><p class="nota">Todo sale del latido del Puente en la laptop. El latido se guarda 15 minutos: pasado ese plazo la tarjeta pasa a sin latido.</p>';
     }
@@ -659,6 +674,44 @@
       'El panel solo lee /resumen.json; los tokens viven en el Worker estado-api.';
   }
 
+  /* ---------- pulso del disco en vivo ---------- */
+  // El Puente manda un pulso cada 30 s solo mientras hay lectura o escritura.
+  // Se pide /pulso.json (sin KV, sin GitHub) y solo se cambian las luces: no se
+  // repinta el panel, asi no se mueven los graficos ni la cola.
+  function tasa(bps) {
+    const n = Number(bps) || 0;
+    if (n >= 1024 * 1024) return nf1.format(n / (1024 * 1024)) + ' MB/s';
+    if (n >= 1024) return nf1.format(n / 1024) + ' kB/s';
+    return nf.format(n) + ' B/s';
+  }
+
+  function pintarPulso(p) {
+    const activo = !!(p && p.activo);
+    const clase = activo
+      ? ((Number(p.escritura_bps) || 0) >= (Number(p.lectura_bps) || 0) ? 'luz-naranja' : 'luz-cian')
+      : '';
+    document.querySelectorAll('[data-luz]').forEach((el) => {
+      el.classList.remove('luz-naranja', 'luz-cian');
+      const usar = clase || el.getAttribute('data-luz-base') || '';
+      if (usar) el.classList.add(usar);
+    });
+    document.body.classList.toggle('pulso-vivo', activo);
+    const chip = $('#pulso-chip');
+    if (chip) chip.textContent = activo ? 'leyendo y escribiendo' : 'disco en reposo';
+  }
+
+  async function latirPulso() {
+    const base = window.ESTADO_API || './resumen.json';
+    const url = base.replace('resumen.json', 'pulso.json') + (base.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) return;
+      pintarPulso(await r.json());
+    } catch (e) {
+      // sin pulso no se toca nada: queda lo ultimo que se supo
+    }
+  }
+
   async function cargar(recargar) {
     const sello = $('#sello');
     sello.textContent = 'cargando…';
@@ -726,6 +779,8 @@
       });
     });
     $('#recargar').addEventListener('click', () => cargar(true));
+    latirPulso();
+    setInterval(latirPulso, 10000);
     window.addEventListener('resize', () => {
       Object.values(estado.graficos).forEach((g) => g.resize());
       if (estado.datos) dibujarKanban();
