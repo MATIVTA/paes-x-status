@@ -302,3 +302,24 @@ body{
 .plegable[aria-expanded="false"] .flecha { transform: rotate(-90deg); }
 .plegable:hover .flecha { color: var(--cian); }
 .bloque-kanban.plegada .kanban, .bloque-kanban.plegada .kanban-tabs { display: none; }
+
+
+/* ---------- panel lateral ---------- */
+.lateral {
+  position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 92vw);
+  background: #080a0b; border-left: 1px solid var(--borde-fuerte);
+  transform: translateX(102%); transition: transform .22s ease; z-index: 40;
+  display: flex; flex-direction: column; padding: 16px 16px 20px;
+}
+.lateral.abierto { transform: translateX(0); }
+.lateral-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.lateral-cabecera h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.lateral-cuerpo { overflow-y: auto; display: grid; gap: 10px; }
+.lateral-cuerpo .fila { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--gris-claro); }
+.lateral-cuerpo .fila b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.lateral-cuerpo .fila.total { border-top: 1px solid var(--borde); padding-top: 9px; margin-top: 3px; }
+.lateral-cuerpo .nota { font-size: 11.5px; color: var(--gris); line-height: 1.5; }
+.velo { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 30; }
+.velo[hidden] { display: none; }
+[data-panel] { cursor: pointer; }
+[data-panel]:hover { border-color: rgba(0,225,205,.45); }
