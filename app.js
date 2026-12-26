@@ -133,17 +133,22 @@
     const act = hw.actividad;
     const estado = act ? (act.estado === 'activo' ? 'activo' : 'reposo') : 'sin dato';
     const enCurso = act && act.accion ? ' · ' + esc(act.accion) : '';
+    const sincronizando = hw.sincronizando === true;
+    const activo = !!act && act.estado === 'activo';
     const c = hw.discos && hw.discos.c && hw.discos.c.libre_gb != null
-      ? nf.format(hw.discos.c.libre_gb) + ' GB libres'
+      ? nf1.format(hw.discos.c.libre_gb) + ' <em>/ ' + nf1.format(hw.discos.c.total_gb) + '</em> GB'
       : 'sin dato';
-    const e = d.montado ? nf.format(d.libre_gb) + ' GB libres de ' + nf.format(d.total_gb) : 'sin montar';
-    const sync = hw.sincronizando === true ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato';
+    const e = d.montado ? nf1.format(d.libre_gb) + ' <em>/ ' + nf1.format(d.total_gb) + '</em> GB' : 'sin montar';
+    const sync = sincronizando ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato';
+    const edad = hw.laptop.edad_seg;
+    const fresco = edad != null && edad < 300;
     const filas =
       '<div class="hw-fila"><span class="hw-k">Laptop</span><span class="hw-v">' + esc(hw.laptop.maquina || 'en línea') +
       '</span><span class="chip ' + (estado === 'activo' ? 'ok' : 'pend') + '">' + estado + enCurso + '</span></div>' +
-      '<div class="hw-fila"><span class="hw-k">Disco C:</span><span class="hw-v">' + c + '</span></div>' +
-      '<div class="hw-fila"><span class="hw-k">Disco E:</span><span class="hw-v">' + e + '</span></div>' +
-      '<div class="hw-fila"><span class="hw-k">Sync</span><span class="hw-v">' + sync + '</span><span class="hw-sub">latido ' + hace(hw.laptop.ultimo) + '</span></div>';
+      '<div class="hw-fila' + (activo ? ' luz-naranja' : '') + '"><span class="hw-k">Disco C:</span><span class="hw-v">' + c + '</span></div>' +
+      '<div class="hw-fila' + (sincronizando ? ' luz-cian' : activo ? ' luz-naranja' : '') + '"><span class="hw-k">Disco E:</span><span class="hw-v">' + e + '</span></div>' +
+      '<div class="hw-fila' + (sincronizando ? ' luz-cian' : '') + '"><span class="hw-k">Sync</span><span class="hw-v">' + sync +
+      '</span><span class="hw-sub"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i> latido ' + hace(hw.laptop.ultimo) + '</span></div>';
     return '<article class="kpi kpi-hw">' +
       '<div class="kpi-icono">' + (ICONOS.monitor || ICONOS.base) + '</div>' +
       '<div class="kpi-label">Hardware</div>' + filas + '</article>';
@@ -224,6 +229,15 @@
     cont.querySelectorAll('.kanban-col').forEach((c) => {
       c.hidden = soloUna && c.dataset.col !== COLUMNA_KANBAN;
     });
+    const plegar = $('#cola-toggle');
+    if (plegar) {
+      plegar.addEventListener('click', () => {
+        const caja = $('#cola-bloque');
+        const abierto = plegar.getAttribute('aria-expanded') !== 'false';
+        plegar.setAttribute('aria-expanded', String(!abierto));
+        if (caja) caja.classList.toggle('plegada', abierto);
+      });
+    }
     document.querySelectorAll('#kanban-tabs button').forEach((b) => {
       b.setAttribute('aria-selected', String(b.dataset.col === COLUMNA_KANBAN));
     });
@@ -246,22 +260,45 @@
     const d = estado.datos;
     const hw = d.hardware || {};
     const vivo = hw.laptop && hw.laptop.conectada;
-    const c = hw.discos && hw.discos.c;
+    const c = (hw.discos && hw.discos.c) || null;
     const e = hw.disco_e || {};
     const pet = d.kpis.peticiones24h || {};
     const com = d.kpis.comandos || {};
+    const kv = d.limites.kv || {};
+    const ac = d.limites.actions || {};
     const sync = d.limites.obsidian.ultima_sync;
+    const act = hw.actividad || {};
+    const activo = act.estado === 'activo';
+    const sincronizando = hw.sincronizando === true;
+    const edad = hw.laptop ? hw.laptop.edad_seg : null;
+    const fresco = edad != null && edad < 300;
+    const kvOk = (kv.estado === 'ok' || kv.estado === 'cache') && kv.usadas != null;
 
-    const ind = (k, v, s, clase) =>
-      '<div class="ind' + (clase ? ' ' + clase : '') + '"><span class="ind-k">' + k + '</span>' +
-      '<span class="ind-v">' + v + '</span>' + (s ? '<span class="ind-s">' + s + '</span>' : '') + '</div>';
+    // valor frente a su tope real, siempre
+    const ind = (k, valor, tope, s, clase) =>
+      '<div class="ind' + (clase ? ' ' + clase : '') + '">' +
+      '<span class="ind-k">' + k + '</span>' +
+      '<span class="ind-v">' + valor + (tope ? ' <em>/ ' + tope + '</em>' : '') + '</span>' +
+      (s ? '<span class="ind-s">' + s + '</span>' : '') + '</div>';
 
     cont.innerHTML =
-      ind('Disco C:', vivo && c ? nf.format(c.libre_gb) + ' GB' : '—', vivo ? 'libres de ' + nf.format(c && c.total_gb || 0) : 'sin latido', vivo ? '' : 'pend') +
-      ind('Disco E:', vivo && e.montado ? nf.format(e.libre_gb) + ' GB' : '—', vivo && e.montado ? 'libres de ' + nf.format(e.total_gb) : 'sin montar', vivo ? '' : 'pend') +
-      ind('Workers 24 h', pet.estado === 'ok' ? nf.format(pet.valor) : '—', pet.estado === 'ok' ? 'peticiones de la cuenta' : 'pendiente', pet.estado === 'ok' ? '' : 'pend') +
-      ind('Discord', com.estado === 'ok' ? nf.format(com.valor) : '—', com.estado === 'ok' ? 'comandos · ' + esc(com.periodo) : 'sin telemetría', com.estado === 'ok' ? '' : 'pend') +
-      ind('Sync', sync ? hace(sync) : '—', sync ? 'último commit de la bóveda' : 'sin dato', '');
+      ind('Disco C:', vivo && c ? nf1.format(c.libre_gb) : '—', vivo && c ? nf1.format(c.total_gb) + ' GB' : '',
+        vivo ? 'GB libres' : 'sin latido', vivo ? (activo ? 'luz-naranja' : '') : 'pend') +
+      ind('Disco E:', vivo && e.montado ? nf1.format(e.libre_gb) : '—', vivo && e.montado ? nf1.format(e.total_gb) + ' GB' : '',
+        vivo && e.montado ? 'GB libres' : 'sin montar', vivo && e.montado ? (sincronizando ? 'luz-cian' : activo ? 'luz-naranja' : '') : 'pend') +
+      ind('Workers 24 h', pet.estado === 'ok' ? nf.format(pet.valor) : '—', '100.000',
+        pet.estado === 'ok' ? 'peticiones' : 'pendiente', pet.estado === 'ok' ? '' : 'pend') +
+      ind('KV hoy', kvOk ? nf.format(kv.usadas) : '—', '1.000',
+        kvOk ? (kv.estado === 'cache' ? 'medido ' + hace(kv.medido) : 'escrituras') : 'pendiente', kvOk ? '' : 'pend') +
+      ind('Actions', ac.privados_min != null ? nf.format(ac.privados_min) : '—', '2.000 min',
+        'privados del mes', '') +
+      ind('Discord', com.estado === 'ok' ? nf.format(com.valor) : '—', '',
+        com.estado === 'ok' ? 'comandos · ' + esc(com.periodo) : 'sin telemetría', com.estado === 'ok' ? '' : 'pend') +
+      '<div class="ind' + (vivo ? '' : ' pend') + '">' +
+        '<span class="ind-k">Sync</span>' +
+        '<span class="ind-v">' + (sync ? hace(sync) : '—') + '</span>' +
+        '<span class="ind-s"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i>' +
+          (vivo ? 'latido ' + hace(hw.laptop.ultimo) : 'sin latido') + '</span></div>';
   }
 
   /* ---------- kpis ---------- */
@@ -559,6 +596,15 @@
     document.querySelectorAll('#pestanas button').forEach((b) => {
       b.addEventListener('click', () => filtrar(b.dataset.t));
     });
+    const plegar = $('#cola-toggle');
+    if (plegar) {
+      plegar.addEventListener('click', () => {
+        const caja = $('#cola-bloque');
+        const abierto = plegar.getAttribute('aria-expanded') !== 'false';
+        plegar.setAttribute('aria-expanded', String(!abierto));
+        if (caja) caja.classList.toggle('plegada', abierto);
+      });
+    }
     document.querySelectorAll('#kanban-tabs button').forEach((b) => {
       b.addEventListener('click', () => {
         COLUMNA_KANBAN = b.dataset.col;
