@@ -181,10 +181,12 @@
     const proyectos = (estado.datos.proyectos || []).filter((p) => estado.tab === 'todo' || p.id === estado.tab);
     const enCurso = [], siguiente = [];
     let cerradasHoy = 0;
+    const cerradasFilas = [];
     for (const p of proyectos) {
       const c = p.cola || {};
       for (const it of (c.en_curso || [])) enCurso.push(filaCola(p, it, true));
       for (const it of (c.siguiente || [])) siguiente.push(filaCola(p, it, false));
+      for (const it of (c.cerradas_hoy_items || [])) cerradasFilas.push(filaCola(p, it, false));
       cerradasHoy += c.cerradas_hoy || 0;
     }
     // Si ningún issue está marcado en curso, el frente activo es el proyecto con
@@ -204,6 +206,15 @@
     const bloque = (titulo, filas, vacio) =>
       '<div class="cola-grupo"><h3>' + titulo + ' <span class="cuenta">' + filas.length + '</span></h3>' +
       (filas.length ? filas.slice(0, 4).join('') : '<div class="cola-vacio">' + vacio + '</div>') + '</div>';
+    // La pestana del proyecto con algo en curso tambien se resalta.
+    const activos = new Set();
+    for (const p of proyectos) {
+      if ((p.cola && p.cola.en_curso && p.cola.en_curso.length) || (enCurso.length && enCurso[0].indexOf(esc(p.nombre)) >= 0)) activos.add(p.id);
+    }
+    document.querySelectorAll('#pestanas button').forEach((b) => {
+      b.classList.toggle('activa-curso', activos.has(b.dataset.t));
+    });
+
     cont.innerHTML =
       bloque('En curso', enCurso, 'nada marcado en curso ahora') +
       bloque('Siguiente', siguiente, 'sin tareas abiertas') +
@@ -211,7 +222,7 @@
         (ok.length ? ok.slice(0, 4).map((t) => '<div class="cola-fila"><span class="titulo">' + esc(t) + '</span></div>').join('') : '<div class="cola-vacio">nada pendiente de tu OK</div>') +
       '</div>' +
       '<div class="cola-grupo"><h3>Cerradas hoy <span class="cuenta">' + cerradasHoy + '</span></h3>' +
-        '<div class="cola-vacio">' + (cerradasHoy ? cerradasHoy + ' cerradas en el día' : 'todavía ninguna hoy') + '</div></div>';
+        (cerradasFilas.length ? cerradasFilas.slice(0, 4).join('') : '<div class="cola-vacio">todavía ninguna hoy</div>') + '</div>';
   }
 
   /* ---------- kpis ---------- */
