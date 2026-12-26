@@ -1,0 +1,432 @@
+/* Panel PAES X. Lee solo ./resumen.json: ningun token ni llamada a GitHub desde aca. */
+(() => {
+  'use strict';
+
+  const COLORES = ['#00E1CD', '#12a89b', '#0c7a71', '#0a504b'];
+  const estado = { datos: null, tab: 'todo', graficos: {} };
+
+  const $ = (sel) => document.querySelector(sel);
+  const nf = new Intl.NumberFormat('es-CL');
+  const nf1 = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
+  const fmtHora = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Punta_Arenas' });
+  const fmtDia = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'America/Punta_Arenas' });
+
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function fechaCorta(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '—' : fmtHora.format(d);
+  }
+  function diaCorto(dia) {
+    const d = new Date(dia + 'T12:00:00');
+    return Number.isNaN(d.getTime()) ? dia : fmtDia.format(d);
+  }
+  function hace(iso) {
+    if (!iso) return '';
+    const ms = Date.now() - new Date(iso).getTime();
+    if (Number.isNaN(ms)) return '';
+    const min = Math.round(ms / 60000);
+    if (min < 1) return 'recién';
+    if (min < 60) return 'hace ' + min + ' min';
+    const h = Math.round(min / 60);
+    if (h < 24) return 'hace ' + h + ' h';
+    const d = Math.round(h / 24);
+    return 'hace ' + d + (d === 1 ? ' día' : ' días');
+  }
+  function segundos(seg) {
+    if (!seg && seg !== 0) return '—';
+    if (seg < 60) return seg + ' s';
+    const m = Math.floor(seg / 60);
+    const s = seg % 60;
+    return m + ' min' + (s ? ' ' + s + ' s' : '');
+  }
+
+  const ICONOS = {
+    ojo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 12S5 5.5 12 5.5 22.5 12 22.5 12 19 18.5 12 18.5 1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>',
+    monitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></svg>',
+    terminal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="3.5" width="19" height="17" rx="2"/><path d="M6.5 9.5 9.5 12l-3 2.5M12.5 15h5"/></svg>',
+    base: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+    reloj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.5 2"/></svg>',
+    rayos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/></svg>'
+  };
+
+  function montarGrafico(id, opciones) {
+    const caja = document.getElementById(id);
+    if (!caja) return;
+    if (typeof echarts === 'undefined') {
+      caja.innerHTML = '<p class="pie">ECharts no cargó (CDN bloqueado). Los números están en las tarjetas.</p>';
+      return;
+    }
+    if (!estado.graficos[id]) estado.graficos[id] = echarts.init(caja, null, { renderer: 'canvas' });
+    estado.graficos[id].setOption(opciones, true);
+  }
+
+  const ejeBase = {
+    axisLine: { lineStyle: { color: 'rgba(255,255,255,.10)' } },
+    axisTick: { show: false },
+    axisLabel: { color: '#7e858e', fontSize: 10.5 },
+    splitLine: { lineStyle: { color: 'rgba(255,255,255,.05)', type: 'dashed' } },
+  };
+
+  /* ---------- dona ---------- */
+  function areasDe(tab) {
+    const d = estado.datos;
+    if (!d) return [];
+    if (tab === 'todo') return d.avance.areas;
+    const p = d.proyectos.find((x) => x.id === tab);
+    if (!p) return [];
+    if (p.milestones.length) return p.milestones.map((m) => ({ ...m, proyecto: p.nombre }));
+    const total = p.issues.cerradas + p.issues.abiertas;
+    if (!total) return [];
+    return [{ nombre: p.nombre, cerradas: p.issues.cerradas, total, pct: Math.round((p.issues.cerradas / total) * 1000) / 10 }];
+  }
+
+  function dibujarDona() {
+    const areas = areasDe(estado.tab);
+    const cerradas = areas.reduce((a, m) => a + m.cerradas, 0);
+    const total = areas.reduce((a, m) => a + m.total, 0);
+    const pct = total ? Math.round((cerradas / total) * 100) : 0;
+
+    const centro = $('#dona-centro');
+    centro.innerHTML = total
+      ? '<strong>' + pct + '%</strong><span>' + cerradas + ' de ' + total + ' cerradas</span>'
+      : '<strong>—</strong><span>sin tareas</span>';
+
+    const leyenda = $('#dona-leyenda');
+    leyenda.innerHTML = areas.length
+      ? areas.map((a, i) => '<li><i style="background:' + COLORES[i % COLORES.length] + '"></i>' + esc(a.nombre) + '<b>' + nf1.format(a.pct) + '%</b></li>').join('')
+      : '<li>Sin milestones en este proyecto.</li>';
+
+    montarGrafico('dona', {
+      tooltip: {
+        backgroundColor: '#0f1416', borderColor: 'rgba(255,255,255,.12)', borderWidth: 1,
+        textStyle: { color: '#fff', fontSize: 12 },
+        formatter: (p) => p.name + '<br>' + p.value + ' tareas · ' + nf1.format(p.percent) + '% del total',
+      },
+      series: [{
+        type: 'pie',
+        radius: ['62%', '86%'],
+        center: ['50%', '50%'],
+        avoidLabelOverlap: true,
+        itemStyle: { borderColor: '#050505', borderWidth: 2, borderRadius: 3 },
+        label: { show: false },
+        labelLine: { show: false },
+        emphasis: { scale: false, itemStyle: { shadowBlur: 0 } },
+        data: areas.map((a, i) => ({ name: a.nombre, value: a.total, itemStyle: { color: COLORES[i % COLORES.length] } })),
+      }],
+    });
+  }
+
+  /* ---------- kpis ---------- */
+  function kpiHTML({ icono, label, valor, sub, pendiente, chip, chico }) {
+    return '<article class="kpi' + (pendiente ? ' pendiente' : '') + '">' +
+      '<div class="kpi-icono">' + (ICONOS[icono] || ICONOS.base) + '</div>' +
+      '<div class="kpi-label">' + esc(label) + (chip || '') + '</div>' +
+      '<div class="kpi-valor' + (chico ? ' chico' : '') + '">' + valor + '</div>' +
+      (sub ? '<div class="kpi-sub">' + sub + '</div>' : '') +
+      '</article>';
+  }
+
+  function dibujarKpis() {
+    const k = estado.datos.kpis;
+    const pet = k.peticiones24h || { estado: 'pendiente' };
+    const grupos = (pet.grupos || []).filter((g) => g.n > 0);
+    const subPet = pet.estado === 'ok'
+      ? (grupos.length
+          ? grupos.map((g) => g.nombre + ' ' + nf.format(g.n)).join(' · ') + '. Total de la cuenta; sin visitantes únicos porque no hay zonas.'
+          : 'Total de la cuenta. Sin visitantes únicos: la cuenta no tiene zonas.')
+      : esc(pet.motivo || 'falta el token de Cloudflare');
+    const visitas = pet.estado === 'ok'
+      ? kpiHTML({ icono: 'ojo', label: 'Peticiones 24 h · Workers', valor: nf.format(pet.valor), sub: subPet })
+      : kpiHTML({ icono: 'ojo', label: 'Peticiones 24 h · Workers', valor: '—', pendiente: true, chip: '<span class="chip pend">pendiente</span>', sub: subPet });
+
+    const pc = k.pc.estado === 'ok'
+      ? kpiHTML({ icono: 'monitor', label: 'Estado del PC', valor: k.pc.disco_e ? 'Disco E ' + k.pc.disco_e : 'En línea', sub: 'Obsidian ' + hace(k.obsidian.ultima) })
+      : kpiHTML({
+          icono: 'monitor', label: 'Estado del PC · disco E', valor: '—', pendiente: true,
+          chip: '<span class="chip pend">pendiente</span>',
+          sub: 'Falta el heartbeat del Puente. Obsidian: ' + hace(k.obsidian.ultima) + ' (' + fechaCorta(k.obsidian.ultima) + ').',
+        });
+
+    const comandos = k.comandos.estado === 'ok'
+      ? kpiHTML({
+          icono: 'terminal', label: 'Comandos de Discord', valor: nf.format(k.comandos.valor),
+          chip: '<span class="chip ok">' + esc(k.comandos.periodo) + '</span>',
+          sub: esc(k.comandos.fuente) + '. Desafío de hoy: ' + (k.desafio.resultado === 'success' ? '<span class="punto ok"></span> publicado' : esc(k.desafio.resultado || 'sin dato')) + '.',
+        })
+      : kpiHTML({ icono: 'terminal', label: 'Comandos de Discord', valor: '—', pendiente: true, chip: '<span class="chip pend">pendiente</span>', sub: 'Falta telemetría del bot.' });
+
+    $('#kpis').innerHTML = visitas + pc + comandos;
+  }
+
+  /* ---------- barras y curva ---------- */
+  function dibujarBarras() {
+    const proyectos = estado.datos.proyectos.filter((p) => p.commits_total > 0);
+    montarGrafico('barras', {
+      grid: { left: 6, right: 6, top: 26, bottom: 4, containLabel: true },
+      tooltip: {
+        backgroundColor: '#0f1416', borderColor: 'rgba(255,255,255,.12)', borderWidth: 1,
+        textStyle: { color: '#fff', fontSize: 12 }, formatter: (p) => p.name + ': ' + p.value + ' commits',
+      },
+      xAxis: { type: 'category', data: proyectos.map((p) => p.nombre), ...ejeBase, splitLine: { show: false }, axisLabel: { color: '#7e858e', fontSize: 11 } },
+      yAxis: { type: 'value', ...ejeBase, splitLine: { lineStyle: { color: 'rgba(255,255,255,.05)', type: 'dashed' } } },
+      series: [{
+        type: 'bar',
+        barWidth: '46%',
+        data: proyectos.map((p) => p.commits_total),
+        itemStyle: {
+          borderRadius: [4, 4, 0, 0],
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00E1CD' }, { offset: 1, color: 'rgba(0,225,205,.35)' }]),
+        },
+        label: { show: true, position: 'top', color: '#eef1f4', fontSize: 11, fontWeight: 600 },
+      }],
+    });
+  }
+
+  function dibujarCurva() {
+    const a = estado.datos.actividad;
+    montarGrafico('curva', {
+      grid: { left: 4, right: 12, top: 34, bottom: 4, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#0f1416', borderColor: 'rgba(255,255,255,.12)', borderWidth: 1,
+        textStyle: { color: '#fff', fontSize: 12 },
+        axisPointer: { lineStyle: { color: 'rgba(255,255,255,.2)' } },
+      },
+      legend: {
+        top: 0, right: 0, itemWidth: 8, itemHeight: 8, icon: 'circle',
+        textStyle: { color: '#7e858e', fontSize: 11 },
+        data: ['commits', 'tareas cerradas', 'peticiones'],
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: a.dias.map(diaCorto),
+        ...ejeBase,
+        splitLine: { show: false },
+        axisLabel: { color: '#7e858e', fontSize: 10, interval: Math.max(0, Math.floor(a.dias.length / 6)) },
+      },
+      yAxis: [
+        { type: 'value', ...ejeBase, minInterval: 1, name: '', position: 'left' },
+        { type: 'value', ...ejeBase, position: 'right', splitLine: { show: false }, axisLabel: { color: '#5f666e', fontSize: 9.5 } },
+      ],
+      series: [
+        {
+          name: 'commits', type: 'line', smooth: true, symbol: 'none',
+          data: a.commits,
+          lineStyle: { color: '#00E1CD', width: 2 },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(0,225,205,.28)' },
+              { offset: 1, color: 'rgba(0,225,205,0)' },
+            ]),
+          },
+        },
+        {
+          name: 'tareas cerradas', type: 'line', smooth: true, symbol: 'none',
+          data: a.cerradas,
+          lineStyle: { color: '#FF5500', width: 1.6 },
+        },
+        {
+          name: 'peticiones', type: 'line', smooth: true, symbol: 'none', yAxisIndex: 1,
+          data: a.peticiones || a.dias.map(() => null),
+          lineStyle: { color: 'rgba(255,255,255,.45)', width: 1.4, type: a.peticiones ? 'solid' : 'dashed' },
+          itemStyle: { color: 'rgba(255,255,255,.5)' },
+        },
+      ],
+    });
+    const totalCommits = a.commits.reduce((x, y) => x + y, 0);
+    const totalCerradas = a.cerradas.reduce((x, y) => x + y, 0);
+    const totalPeticiones = (a.peticiones || []).reduce((x, y) => x + y, 0);
+    $('#curva-pie').innerHTML = totalCommits + ' commits y ' + totalCerradas + ' tareas cerradas en 30 días (eje izquierdo). ' +
+      (a.peticiones
+        ? nf.format(totalPeticiones) + ' peticiones a los Workers en el mismo período, eje derecho (Cloudflare Analytics).'
+        : 'La línea de peticiones se enciende con el token de Cloudflare.');
+  }
+
+  /* ---------- limites free ---------- */
+  function dibujarLimites() {
+    const l = estado.datos.limites;
+
+    const kvPct = l.kv.usadas == null ? null : Math.min(100, (l.kv.usadas / l.kv.tope) * 100);
+    const kvOk = l.kv.estado === 'ok' && kvPct != null;
+    const kv = '<article class="limite">' +
+      '<h3>Escrituras KV / día <span class="chip ' + (kvOk ? 'ok' : 'pend') + '">' + (kvOk ? 'hoy' : 'pendiente') + '</span></h3>' +
+      '<div class="limite-valor">' + (kvOk ? nf.format(l.kv.usadas) : '—') + ' <small>de ' + nf.format(l.kv.tope) + '</small></div>' +
+      '<div class="limite-barra' + (kvOk ? '' : ' pendiente') + '"><i style="width:' + (kvOk ? kvPct : 0) + '%"></i></div>' +
+      '<p class="limite-sub">' + (kvOk
+        ? 'Escrituras de hoy en KV, de las 1.000 del plan free. El Worker escribe solo cuando el resumen cambia.'
+        : esc(l.kv.motivo || l.kv.nota || 'falta el token de Cloudflare') + '.') +
+      '</p>' +
+      '</article>';
+
+    const a = l.actions;
+    const pctPriv = Math.min(100, (a.privados_min / a.tope_privados) * 100);
+    const actions = '<article class="limite">' +
+      '<h3>Minutos de Actions <span class="chip alerta">estimado</span></h3>' +
+      '<div class="limite-valor">' + nf.format(a.privados_min) + ' <small>de ' + nf.format(a.tope_privados) + ' privados</small></div>' +
+      '<div class="limite-barra"><i style="width:' + pctPriv + '%"></i></div>' +
+      '<p class="limite-sub">Públicos: ' + nf.format(a.publicos_min) + ' min, no gastan cuota. Estimado con la duración de los runs; se reinicia el 1 de enero.</p>' +
+      '</article>';
+
+    const sync = l.obsidian.ultima_sync;
+    const obsidian = '<article class="limite">' +
+      '<h3>Último sync de Obsidian <span class="chip ok">exacto</span></h3>' +
+      '<div class="limite-valor">' + (sync ? hace(sync) : '—') + '</div>' +
+      '<div class="limite-barra"><i style="width:100%"></i></div>' +
+      '<p class="limite-sub">' + (sync ? fechaCorta(sync) : 'sin dato') + '. Último commit de cerebro-paesx (plugin Obsidian Git).</p>' +
+      '</article>';
+
+    $('#limites').innerHTML = kv + actions + obsidian;
+  }
+
+  /* ---------- boveda y decisiones ---------- */
+  function dibujarBoveda() {
+    const g = estado.datos.grafo;
+    if (g.estado !== 'ok') {
+      $('#boveda').innerHTML = '<div class="aviso">Sin acceso a la bóveda: ' + esc(g.error || 'pendiente') + '. Falta sumar cerebro-paesx al token del Worker.</div>';
+      return;
+    }
+    const filas = Object.entries(g.por_proyecto)
+      .sort((a, b) => b[1] - a[1])
+      .map(([p, n]) => '<div class="fila"><span>' + esc(p) + '</span><b>' + n + '</b></div>')
+      .join('');
+    $('#boveda').innerHTML =
+      '<div class="filas">' +
+      '<div class="fila"><span>Notas</span><b>' + nf.format(g.notas) + '</b></div>' +
+      '<div class="fila"><span>Enlaces entre notas</span><b>' + nf.format(g.enlaces) + '</b></div>' +
+      '<div class="fila"><span>Huérfanas</span><b>' + nf.format(g.huerfanas_total || 0) + '</b></div>' +
+      '<div class="fila total"><span>Por proyecto</span><b></b></div>' + filas +
+      '</div>' +
+      '<p class="pie">' + (g.huerfanas && g.huerfanas.length ? 'Huérfana: ' + esc(g.huerfanas.join(', ')) + '. ' : '') +
+      'Última sync ' + hace(g.ultima_sync) + '. Solo conteos: el texto de las notas vive en la bóveda.</p>';
+  }
+
+  function dibujarDecisiones() {
+    const d = estado.datos.decisiones;
+    const ul = $('#decisiones');
+    if (!d.items.length) {
+      ul.innerHTML = '<li>Sin acceso a 00-Inicio.md: ' + esc(d.error || 'pendiente') + '.</li>';
+      $('#decisiones-pie').textContent = 'Se lee de la bóveda (cerebro-paesx/00-Inicio.md).';
+      return;
+    }
+    ul.innerHTML = d.items.map((t) => '<li>' + esc(t) + '</li>').join('');
+    $('#decisiones-pie').textContent = 'Lista viva de la bóveda: ' + d.fuente + '.';
+  }
+
+  /* ---------- proyectos ---------- */
+  function tarjetaProyecto(p) {
+    const total = p.issues.cerradas + p.issues.abiertas;
+    const pct = total ? Math.round((p.issues.cerradas / total) * 100) : 0;
+    const run = p.ultimo_run;
+    const estadoRun = run ? (run.conclusion === 'success' ? 'ok' : run.conclusion === 'failure' ? 'falló' : (run.conclusion || run.estado)) : '';
+    const runTxt = run
+      ? '<span class="punto ' + (run.conclusion === 'success' ? 'ok' : run.conclusion === 'failure' ? 'mal' : 'neutro') + '"></span> ' +
+        (run.nombre ? esc(run.nombre) + ' · ' : '') + esc(estadoRun) + ' · ' + segundos(run.duracion_s)
+      : 'sin runs';
+    const commitTxt = p.ultimo_commit
+      ? hace(p.ultimo_commit.fecha) + ' · ' + esc(p.ultimo_commit.sha)
+      : 'sin commits';
+
+    const abiertas = p.issues_abiertas.slice(0, 5).map((i) =>
+      '<li><span class="num">#' + i.n + '</span>' +
+      (i.titulo ? '<span>' + esc(i.titulo) + '</span>' : '<span class="ms">' + (i.milestone ? esc(i.milestone) : 'sin área') + '</span>') +
+      (i.titulo && i.milestone ? '<em>' + esc(i.milestone) + '</em>' : '<em>' + hace(i.creada) + '</em>') +
+      '</li>'
+    ).join('');
+
+    return '<article class="proyecto" data-t="' + p.id + '">' +
+      '<div class="proyecto-cabecera">' +
+        '<h3>' + esc(p.nombre) + '</h3>' +
+        '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.repo.split('/')[1]) + '</a>' +
+        '<span class="chip ' + (p.privado ? 'pend' : 'ok') + '">' + (p.privado ? 'privado' : 'público') + '</span>' +
+        (p.error ? '<span class="chip alerta">sin datos</span>' : '') +
+      '</div>' +
+      '<div class="progreso"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="pie" style="margin:0">' + (total ? p.issues.cerradas + ' de ' + total + ' tareas cerradas · ' + pct + '%' : 'Sin tareas en el repo') + '</p>' +
+      '<div class="proyecto-datos">' +
+        '<div class="dato"><span>Último run</span><b>' + runTxt + '</b></div>' +
+        '<div class="dato"><span>Runs del mes</span><b>' + nf.format(p.runs_mes.total) + ' · ' + p.runs_mes.fallidas + ' con falla · ' + nf.format(p.runs_mes.minutos) + ' min</b></div>' +
+        '<div class="dato"><span>Último commit</span><b>' + commitTxt + '</b></div>' +
+        '<div class="dato"><span>Commits 30 días</span><b>' + nf.format(p.commits_total) + '</b></div>' +
+      '</div>' +
+      (abiertas ? '<ul class="abiertas">' + abiertas + '</ul>' : '<p class="pie" style="margin-top:12px">Sin tareas abiertas.</p>') +
+      '</article>';
+  }
+
+  function dibujarProyectos() {
+    const p = estado.datos.proyectos;
+    $('#proyectos').innerHTML = p.map(tarjetaProyecto).join('');
+    const total = p.reduce((a, x) => a + x.issues.abiertas, 0);
+    $('#proyectos-sello').textContent = total + ' tareas abiertas en ' + p.length + ' repos';
+    filtrar(estado.tab);
+  }
+
+  /* ---------- pestanas ---------- */
+  function filtrar(tab) {
+    estado.tab = tab;
+    document.querySelectorAll('#pestanas button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
+    document.querySelectorAll('.proyecto').forEach((c) => { c.hidden = !(tab === 'todo' || c.dataset.t === tab); });
+    dibujarDona();
+  }
+
+  /* ---------- arranque ---------- */
+  function pintar(d) {
+    estado.datos = d;
+    $('#sello').textContent = 'Actualizado ' + fechaCorta(d.generado);
+    dibujarKpis();
+    dibujarDona();
+    dibujarBarras();
+    dibujarCurva();
+    dibujarLimites();
+    dibujarBoveda();
+    dibujarDecisiones();
+    dibujarProyectos();
+    if (estado.tab !== 'todo' && document.querySelector('#pestanas button[data-t="' + estado.tab + '"]')) filtrar(estado.tab);
+
+    const f = d.fuentes;
+    $('#fuentes').innerHTML = 'Fuentes: GitHub ' + esc(f.github.estado) + ' · bóveda ' + esc(f.boveda.estado) +
+      ' · Cloudflare ' + esc(f.cloudflare.estado) + ' · PC ' + esc(f.pc.estado) + '. ' +
+      'El panel solo lee /resumen.json; los tokens viven en el Worker estado-api.';
+  }
+
+  async function cargar(recargar) {
+    const sello = $('#sello');
+    sello.textContent = 'cargando…';
+    try {
+      const base = window.ESTADO_API || './resumen.json';
+      const url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) {
+        let detalle = '';
+        try { const cuerpo = await r.json(); detalle = cuerpo && cuerpo.error ? ' · ' + cuerpo.error : ''; } catch (e) { detalle = ''; }
+        throw new Error('HTTP ' + r.status + detalle);
+      }
+      pintar(await r.json());
+      if (recargar) sello.textContent = 'Actualizado ' + fechaCorta(new Date().toISOString());
+    } catch (e) {
+      if (window.__RESUMEN__) { pintar(window.__RESUMEN__); return; }
+      sello.textContent = 'sin datos';
+      document.querySelectorAll('.grafico').forEach((g) => { g.innerHTML = ''; });
+      const aviso = document.createElement('div');
+      aviso.className = 'aviso';
+      aviso.textContent = 'No se pudo leer resumen.json (' + e.message + '). Revisa el Worker estado-api: puede faltarle código, un binding o un secret.';
+      const kpis = $('#kpis');
+      if (kpis) kpis.replaceChildren(aviso);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('#pestanas button').forEach((b) => {
+      b.addEventListener('click', () => filtrar(b.dataset.t));
+    });
+    $('#recargar').addEventListener('click', () => cargar(true));
+    window.addEventListener('resize', () => {
+      Object.values(estado.graficos).forEach((g) => g.resize());
+    });
+    const pedida = new URLSearchParams(location.search).get('tab');
+    if (pedida) estado.tab = pedida;
+    cargar(false);
+  });
+})();
