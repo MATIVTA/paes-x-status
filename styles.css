@@ -323,3 +323,10 @@ body{
 .velo[hidden] { display: none; }
 [data-panel] { cursor: pointer; }
 [data-panel]:hover { border-color: rgba(0,225,205,.45); }
+
+/* botón "y N más" / "ver menos" del kanban */
+button.kanban-mas {
+  appearance: none; background: none; border: 0; margin: 0; padding: 7px 2px 2px;
+  color: var(--gris); font: 600 11.5px/1 inherit; cursor: pointer; text-align: left;
+}
+button.kanban-mas:hover { color: var(--cian); }
