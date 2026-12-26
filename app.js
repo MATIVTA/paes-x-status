@@ -141,13 +141,27 @@
       ? kpiHTML({ icono: 'ojo', label: 'Peticiones 24 h · Workers', valor: nf.format(pet.valor), sub: subPet })
       : kpiHTML({ icono: 'ojo', label: 'Peticiones 24 h · Workers', valor: '—', pendiente: true, chip: '<span class="chip pend">pendiente</span>', sub: subPet });
 
-    const pc = k.pc.estado === 'ok'
-      ? kpiHTML({ icono: 'monitor', label: 'Estado del PC', valor: k.pc.disco_e ? 'Disco E ' + k.pc.disco_e : 'En línea', sub: 'Obsidian ' + hace(k.obsidian.ultima) })
-      : kpiHTML({
-          icono: 'monitor', label: 'Estado del PC · disco E', valor: '—', pendiente: true,
-          chip: '<span class="chip pend">pendiente</span>',
-          sub: 'Falta el heartbeat del Puente. Obsidian: ' + hace(k.obsidian.ultima) + ' (' + fechaCorta(k.obsidian.ultima) + ').',
-        });
+    const hw = estado.datos.hardware || null;
+    const vivo = hw && hw.laptop && hw.laptop.conectada;
+    let pc;
+    if (vivo) {
+      const d = hw.disco_e || {};
+      const act = hw.actividad;
+      const disco = d.montado ? 'Disco E ' + nf.format(d.libre_gb) + ' GB libres de ' + nf.format(d.total_gb) : 'Disco E sin montar';
+      const actividad = act ? (act.estado === 'activo' ? 'activo' : 'en reposo') : 'sin dato';
+      pc = kpiHTML({
+        icono: 'monitor', label: 'Estado del PC',
+        chip: '<span class="chip ok">' + esc(actividad) + '</span>',
+        valor: disco,
+        sub: 'En línea, latido de hace ' + hace(hw.laptop.ultimo) + ' · ' + esc(hw.laptop.maquina || '') + '. Obsidian ' + hace(k.obsidian.ultima) + '.',
+      });
+    } else {
+      pc = kpiHTML({
+        icono: 'monitor', label: 'Estado del PC · disco E', valor: '—', pendiente: true,
+        chip: '<span class="chip pend">pendiente</span>',
+        sub: 'Sin latido del Puente. Obsidian: ' + hace(k.obsidian.ultima) + ' (' + fechaCorta(k.obsidian.ultima) + ').',
+      });
+    }
 
     const comandos = k.comandos.estado === 'ok'
       ? kpiHTML({
@@ -207,7 +221,10 @@
         splitLine: { show: false },
         axisLabel: { color: '#7e858e', fontSize: 10, interval: Math.max(0, Math.floor(a.dias.length / 6)) },
       },
-      yAxis: { type: 'value', ...ejeBase, minInterval: 1 },
+      yAxis: [
+        { type: 'value', ...ejeBase, minInterval: 1, name: '', position: 'left' },
+        { type: 'value', ...ejeBase, position: 'right', splitLine: { show: false }, axisLabel: { color: '#5f666e', fontSize: 9.5 } },
+      ],
       series: [
         {
           name: 'commits', type: 'line', smooth: true, symbol: 'none',
@@ -226,7 +243,7 @@
           lineStyle: { color: '#FF5500', width: 1.6 },
         },
         {
-          name: 'peticiones', type: 'line', smooth: true, symbol: 'none',
+          name: 'peticiones', type: 'line', smooth: true, symbol: 'none', yAxisIndex: 1,
           data: a.peticiones || a.dias.map(() => null),
           lineStyle: { color: 'rgba(255,255,255,.45)', width: 1.4, type: a.peticiones ? 'solid' : 'dashed' },
           itemStyle: { color: 'rgba(255,255,255,.5)' },
@@ -236,9 +253,9 @@
     const totalCommits = a.commits.reduce((x, y) => x + y, 0);
     const totalCerradas = a.cerradas.reduce((x, y) => x + y, 0);
     const totalPeticiones = (a.peticiones || []).reduce((x, y) => x + y, 0);
-    $('#curva-pie').innerHTML = totalCommits + ' commits y ' + totalCerradas + ' tareas cerradas en 30 días. ' +
+    $('#curva-pie').innerHTML = totalCommits + ' commits y ' + totalCerradas + ' tareas cerradas en 30 días (eje izquierdo). ' +
       (a.peticiones
-        ? nf.format(totalPeticiones) + ' peticiones a los Workers en el mismo período (Cloudflare Analytics).'
+        ? nf.format(totalPeticiones) + ' peticiones a los Workers en el mismo período, eje derecho (Cloudflare Analytics).'
         : 'La línea de peticiones se enciende con el token de Cloudflare.');
   }
 
