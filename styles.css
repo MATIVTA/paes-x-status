@@ -226,3 +226,54 @@ body{
   color: var(--naranja);
   box-shadow: 0 0 0 1px rgba(255, 85, 0, .35) inset;
 }
+
+/* ---------- franja de indicadores ---------- */
+.franja{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;
+  margin:0 0 16px;
+}
+.franja .ind{
+  background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;
+  padding:11px 13px;min-width:0;display:flex;flex-direction:column;gap:3px
+}
+.franja .ind-k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris)}
+.franja .ind-v{font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.franja .ind-s{font-size:11px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.franja .ind.pend .ind-v{color:var(--gris)}
+.franja .ind.alerta{border-color:rgba(255,85,0,.55)}
+.franja .ind.alerta .ind-v{color:var(--naranja)}
+
+/* ---------- kanban ---------- */
+.kanban{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.kanban-col{
+  background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);
+  padding:12px 12px 10px;min-width:0
+}
+.kanban-col h3{
+  margin:0 0 9px;font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--gris);
+  display:flex;align-items:center;gap:8px;justify-content:space-between
+}
+.kanban-col h3 .cuenta{
+  font-size:11px;font-weight:700;letter-spacing:0;color:var(--blanco);
+  background:rgba(255,255,255,.06);border-radius:99px;padding:2px 8px
+}
+.kanban-col[data-col="encurso"] h3{color:var(--naranja)}
+.kanban-col[data-col="encurso"] h3 .cuenta{background:rgba(255,85,0,.16);color:#ff8a4d}
+.kanban-lista{display:grid;gap:6px}
+.kanban-col .cola-fila{margin-bottom:0}
+.kanban-mas{font-size:11px;color:var(--gris);padding:5px 2px 0}
+.kanban-tabs{display:none}
+
+@media (max-width:980px){
+  .franja{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .franja .ind-v{font-size:15px}
+  .kanban-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
+  .kanban-tabs::-webkit-scrollbar{display:none}
+  .kanban-tabs button{
+    appearance:none;border:1px solid var(--borde);background:rgba(255,255,255,.03);color:var(--gris-claro);
+    font:600 12px/1 inherit;padding:9px 12px;border-radius:99px;cursor:pointer;white-space:nowrap
+  }
+  .kanban-tabs button[aria-selected="true"]{background:rgba(0,225,205,.12);border-color:var(--cian);color:var(--cian)}
+  .kanban{grid-template-columns:1fr;gap:10px}
+  .kanban-col[hidden]{display:none}
+}
