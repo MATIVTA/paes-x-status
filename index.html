@@ -92,8 +92,8 @@
   </section>
 
   <section class="rejilla rejilla-boveda">
-    <article class="tarjeta">
-      <h2>Bóveda de notas</h2>
+    <article class="tarjeta" data-panel="graphify">
+      <h2>Graphify · bóveda y código</h2>
       <div id="boveda"></div>
     </article>
   </section>
@@ -102,6 +102,15 @@
     <div class="bloque-cabecera"><h2>Proyectos</h2><span class="sello-mini" id="proyectos-sello"></span></div>
     <div class="proyectos" id="proyectos"></div>
   </section>
+
+  <aside class="lateral" id="lateral" aria-hidden="true" aria-label="Detalle">
+    <div class="lateral-cabecera">
+      <h2 id="lateral-titulo">Detalle</h2>
+      <button type="button" class="boton-fantasma" id="lateral-cerrar" aria-label="Cerrar detalle">Cerrar</button>
+    </div>
+    <div class="lateral-cuerpo" id="lateral-cuerpo"></div>
+  </aside>
+  <div class="velo" id="velo" hidden></div>
 
   <footer class="pie-pagina">
     <span id="fuentes"></span>
