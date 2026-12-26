@@ -154,9 +154,8 @@
     const partes = ['<span class="proy">' + esc(p.nombre) + '</span>', '<span class="num">#' + it.n + '</span>'];
     if (it.area) partes.push('<span class="area">' + esc(it.area) + '</span>');
     if (it.titulo) partes.push('<span class="titulo">' + esc(it.titulo) + '</span>');
-    const etiqueta = it.titulo ? '' : '<span class="titulo">' + esc(p.privado ? 'tarea del proyecto' : '') + '</span>';
     return '<a class="cola-fila' + (curso ? ' curso' : '') + '" href="' + esc(it.url || p.url || '#') + '" target="_blank" rel="noopener">' +
-      partes.join('') + etiqueta + '</a>';
+      partes.join('') + '</a>';
   }
 
   function dibujarCola() {
@@ -170,6 +169,19 @@
       for (const it of (c.en_curso || [])) enCurso.push(filaCola(p, it, true));
       for (const it of (c.siguiente || [])) siguiente.push(filaCola(p, it, false));
       cerradasHoy += c.cerradas_hoy || 0;
+    }
+    // Si ningún issue está marcado en curso, el frente activo es el proyecto con
+    // el commit más reciente: es una señal real, no una suposición.
+    if (!enCurso.length) {
+      const conFecha = proyectos
+        .map((p) => ({ p: p, t: p.ultimo_commit ? new Date(p.ultimo_commit).getTime() : 0 }))
+        .filter((x) => x.t)
+        .sort((a, b) => b.t - a.t);
+      if (conFecha.length && Date.now() - conFecha[0].t < 6 * 3600 * 1000) {
+        const p = conFecha[0].p;
+        enCurso.push('<div class="cola-fila curso"><span class="proy">' + esc(p.nombre) + '</span>' +
+          '<span class="titulo">frente activo</span><span class="area">último commit ' + hace(p.ultimo_commit) + '</span></div>');
+      }
     }
     const ok = (estado.datos.decisiones && estado.datos.decisiones.items) || [];
     const bloque = (titulo, filas, vacio) =>
