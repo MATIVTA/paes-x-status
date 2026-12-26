@@ -219,3 +219,10 @@ body{
 .kpi-hw .hw-v { color: var(--blanco); font-variant-numeric: tabular-nums; text-align: right; }
 .kpi-hw .hw-sub { color: var(--gris); font-size: 11px; }
 .kpi-hw .chip { margin-left: 4px; }
+
+/* pestana del proyecto con algo en curso */
+.pestanas button.activa-curso {
+  border-color: var(--naranja);
+  color: var(--naranja);
+  box-shadow: 0 0 0 1px rgba(255, 85, 0, .35) inset;
+}
