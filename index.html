@@ -39,9 +39,20 @@
     <button type="button" role="tab" data-t="cerebro" aria-selected="false">Bóveda</button>
   </nav>
 
-  <section class="bloque cola" id="cola">
-    <h2>Cola de trabajo</h2>
-    <div class="cola-grupos" id="cola-grupos"></div>
+  <section class="franja" id="franja" aria-label="Indicadores clave"></section>
+
+  <section class="bloque bloque-kanban">
+    <div class="bloque-cabecera">
+      <h2>Cola de trabajo</h2>
+      <span class="sello-mini" id="cola-sello"></span>
+    </div>
+    <nav class="kanban-tabs" id="kanban-tabs" role="tablist" aria-label="Columnas de la cola">
+      <button type="button" role="tab" data-col="siguiente" aria-selected="true">Siguiente</button>
+      <button type="button" role="tab" data-col="encurso" aria-selected="false">En curso</button>
+      <button type="button" role="tab" data-col="ok" aria-selected="false">Tu OK</button>
+      <button type="button" role="tab" data-col="cerradas" aria-selected="false">Cerradas</button>
+    </nav>
+    <div class="kanban" id="kanban"></div>
   </section>
 
   <section class="dos-columnas">
@@ -78,15 +89,10 @@
     <div class="limites" id="limites"></div>
   </section>
 
-  <section class="rejilla rejilla-pies">
+  <section class="rejilla rejilla-boveda">
     <article class="tarjeta">
       <h2>Bóveda de notas</h2>
       <div id="boveda"></div>
-    </article>
-    <article class="tarjeta">
-      <h2>Esperando tu OK</h2>
-      <ul class="decisiones" id="decisiones"></ul>
-      <p class="pie" id="decisiones-pie"></p>
     </article>
   </section>
 
