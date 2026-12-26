@@ -150,12 +150,29 @@
   }
 
   /* ---------- cola de trabajo ---------- */
+  let NOMBRES_COLA = {};
+
+  function nombreCorto(it) {
+    return NOMBRES_COLA[String(it.n)] || '';
+  }
+
   function filaCola(p, it, curso) {
     const partes = ['<span class="proy">' + esc(p.nombre) + '</span>', '<span class="num">#' + it.n + '</span>'];
-    if (it.area) partes.push('<span class="area">' + esc(it.area) + '</span>');
+    const corto = nombreCorto(it);
+    if (corto) partes.push('<span class="titulo">' + esc(corto) + '</span>');
+    if (it.area && !corto) partes.push('<span class="area">' + esc(it.area) + '</span>');
     if (it.titulo) partes.push('<span class="titulo">' + esc(it.titulo) + '</span>');
     return '<a class="cola-fila' + (curso ? ' curso' : '') + '" href="' + esc(it.url || p.url || '#') + '" target="_blank" rel="noopener">' +
       partes.join('') + '</a>';
+  }
+
+  async function cargarNombres() {
+    try {
+      const r = await fetch('./cola.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) NOMBRES_COLA = await r.json();
+    } catch (e) {
+      NOMBRES_COLA = {};
+    }
   }
 
   function dibujarCola() {
@@ -174,13 +191,13 @@
     // el commit más reciente: es una señal real, no una suposición.
     if (!enCurso.length) {
       const conFecha = proyectos
-        .map((p) => ({ p: p, t: p.ultimo_commit ? new Date(p.ultimo_commit).getTime() : 0 }))
+        .map((p) => ({ p: p, t: p.ultimo_commit && p.ultimo_commit.fecha ? new Date(p.ultimo_commit.fecha).getTime() : 0 }))
         .filter((x) => x.t)
         .sort((a, b) => b.t - a.t);
       if (conFecha.length && Date.now() - conFecha[0].t < 6 * 3600 * 1000) {
         const p = conFecha[0].p;
         enCurso.push('<div class="cola-fila curso"><span class="proy">' + esc(p.nombre) + '</span>' +
-          '<span class="titulo">frente activo</span><span class="area">último commit ' + hace(p.ultimo_commit) + '</span></div>');
+          '<span class="titulo">frente activo</span><span class="area">último commit ' + hace(p.ultimo_commit.fecha) + '</span></div>');
       }
     }
     const ok = (estado.datos.decisiones && estado.datos.decisiones.items) || [];
@@ -445,9 +462,10 @@
   }
 
   /* ---------- arranque ---------- */
-  function pintar(d) {
+  async function pintar(d) {
     estado.datos = d;
     $('#sello').textContent = 'Actualizado ' + fechaCorta(d.generado);
+    await cargarNombres();
     dibujarCola();
     dibujarKpis();
     dibujarDona();
