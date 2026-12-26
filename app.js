@@ -175,13 +175,14 @@
     }
   }
 
-  function dibujarCola() {
-    const cont = $('#cola-grupos');
+  let COLUMNA_KANBAN = 'siguiente';
+
+  function dibujarKanban() {
+    const cont = $('#kanban');
     if (!cont) return;
     const proyectos = (estado.datos.proyectos || []).filter((p) => estado.tab === 'todo' || p.id === estado.tab);
-    const enCurso = [], siguiente = [];
+    const enCurso = [], siguiente = [], cerradasFilas = [];
     let cerradasHoy = 0;
-    const cerradasFilas = [];
     for (const p of proyectos) {
       const c = p.cola || {};
       for (const it of (c.en_curso || [])) enCurso.push(filaCola(p, it, true));
@@ -203,10 +204,37 @@
       }
     }
     const ok = (estado.datos.decisiones && estado.datos.decisiones.items) || [];
-    const bloque = (titulo, filas, vacio) =>
-      '<div class="cola-grupo"><h3>' + titulo + ' <span class="cuenta">' + filas.length + '</span></h3>' +
-      (filas.length ? filas.slice(0, 4).join('') : '<div class="cola-vacio">' + vacio + '</div>') + '</div>';
-    // La pestana del proyecto con algo en curso tambien se resalta.
+    const okFilas = ok.map((t) => '<div class="cola-fila"><span class="titulo">' + esc(t) + '</span></div>');
+
+    const columna = (id, titulo, filas, cuenta, vacio, tope) => {
+      const visibles = filas.slice(0, tope || 8);
+      const resto = filas.length - visibles.length;
+      return '<div class="kanban-col" data-col="' + id + '">' +
+        '<h3>' + titulo + '<span class="cuenta">' + cuenta + '</span></h3>' +
+        '<div class="kanban-lista">' +
+        (visibles.length ? visibles.join('') : '<div class="cola-vacio">' + vacio + '</div>') +
+        (resto > 0 ? '<div class="kanban-mas">y ' + resto + ' más</div>' : '') +
+        '</div></div>';
+    };
+
+    cont.innerHTML =
+      columna('siguiente', 'Siguiente', siguiente, siguiente.length, 'sin tareas abiertas') +
+      columna('encurso', 'En curso', enCurso, enCurso.length, 'nada marcado en curso ahora') +
+      columna('ok', 'Esperando tu OK', okFilas, okFilas.length, 'nada pendiente de tu OK') +
+      columna('cerradas', 'Cerradas hoy', cerradasFilas, cerradasHoy, 'todavía ninguna hoy');
+
+    // En móvil se ve una columna a la vez; en escritorio están las cuatro.
+    const soloUna = window.matchMedia('(max-width: 980px)').matches;
+    cont.querySelectorAll('.kanban-col').forEach((c) => {
+      c.hidden = soloUna && c.dataset.col !== COLUMNA_KANBAN;
+    });
+    document.querySelectorAll('#kanban-tabs button').forEach((b) => {
+      b.setAttribute('aria-selected', String(b.dataset.col === COLUMNA_KANBAN));
+    });
+    const selloCola = $('#cola-sello');
+    if (selloCola) selloCola.textContent = (siguiente.length + enCurso.length) + ' abiertas · ' + cerradasHoy + ' cerradas hoy';
+
+    // La pestaña del proyecto con algo en curso también se resalta.
     const activos = new Set();
     for (const p of proyectos) {
       if ((p.cola && p.cola.en_curso && p.cola.en_curso.length) || (enCurso.length && enCurso[0].indexOf(esc(p.nombre)) >= 0)) activos.add(p.id);
@@ -214,15 +242,30 @@
     document.querySelectorAll('#pestanas button').forEach((b) => {
       b.classList.toggle('activa-curso', activos.has(b.dataset.t));
     });
+  }
+
+  function dibujarFranja() {
+    const cont = $('#franja');
+    if (!cont) return;
+    const d = estado.datos;
+    const hw = d.hardware || {};
+    const vivo = hw.laptop && hw.laptop.conectada;
+    const c = hw.discos && hw.discos.c;
+    const e = hw.disco_e || {};
+    const pet = d.kpis.peticiones24h || {};
+    const com = d.kpis.comandos || {};
+    const sync = d.limites.obsidian.ultima_sync;
+
+    const ind = (k, v, s, clase) =>
+      '<div class="ind' + (clase ? ' ' + clase : '') + '"><span class="ind-k">' + k + '</span>' +
+      '<span class="ind-v">' + v + '</span>' + (s ? '<span class="ind-s">' + s + '</span>' : '') + '</div>';
 
     cont.innerHTML =
-      bloque('En curso', enCurso, 'nada marcado en curso ahora') +
-      bloque('Siguiente', siguiente, 'sin tareas abiertas') +
-      '<div class="cola-grupo"><h3>Esperando tu OK <span class="cuenta">' + ok.length + '</span></h3>' +
-        (ok.length ? ok.slice(0, 4).map((t) => '<div class="cola-fila"><span class="titulo">' + esc(t) + '</span></div>').join('') : '<div class="cola-vacio">nada pendiente de tu OK</div>') +
-      '</div>' +
-      '<div class="cola-grupo"><h3>Cerradas hoy <span class="cuenta">' + cerradasHoy + '</span></h3>' +
-        (cerradasFilas.length ? cerradasFilas.slice(0, 4).join('') : '<div class="cola-vacio">todavía ninguna hoy</div>') + '</div>';
+      ind('Disco C:', vivo && c ? nf.format(c.libre_gb) + ' GB' : '—', vivo ? 'libres de ' + nf.format(c && c.total_gb || 0) : 'sin latido', vivo ? '' : 'pend') +
+      ind('Disco E:', vivo && e.montado ? nf.format(e.libre_gb) + ' GB' : '—', vivo && e.montado ? 'libres de ' + nf.format(e.total_gb) : 'sin montar', vivo ? '' : 'pend') +
+      ind('Workers 24 h', pet.estado === 'ok' ? nf.format(pet.valor) : '—', pet.estado === 'ok' ? 'peticiones de la cuenta' : 'pendiente', pet.estado === 'ok' ? '' : 'pend') +
+      ind('Discord', com.estado === 'ok' ? nf.format(com.valor) : '—', com.estado === 'ok' ? 'comandos · ' + esc(com.periodo) : 'sin telemetría', com.estado === 'ok' ? '' : 'pend') +
+      ind('Sync', sync ? hace(sync) : '—', sync ? 'último commit de la bóveda' : 'sin dato', '');
   }
 
   /* ---------- kpis ---------- */
@@ -317,6 +360,7 @@
           name: 'commits', type: 'line', smooth: true, symbol: 'none',
           data: a.commits,
           lineStyle: { color: '#00E1CD', width: 2 },
+          itemStyle: { color: '#00E1CD' },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: 'rgba(0,225,205,.28)' },
@@ -328,6 +372,7 @@
           name: 'tareas cerradas', type: 'line', smooth: true, symbol: 'none',
           data: a.cerradas,
           lineStyle: { color: '#FF5500', width: 1.6 },
+          itemStyle: { color: '#FF5500' },
         },
         {
           name: 'peticiones', type: 'line', smooth: true, symbol: 'none', yAxisIndex: 1,
@@ -351,13 +396,16 @@
     const l = estado.datos.limites;
 
     const kvPct = l.kv.usadas == null ? null : Math.min(100, (l.kv.usadas / l.kv.tope) * 100);
-    const kvOk = l.kv.estado === 'ok' && kvPct != null;
+    const kvOk = (l.kv.estado === 'ok' || l.kv.estado === 'cache') && kvPct != null;
     const kv = '<article class="limite">' +
-      '<h3>Escrituras KV / día <span class="chip ' + (kvOk ? 'ok' : 'pend') + '">' + (kvOk ? 'hoy' : 'pendiente') + '</span></h3>' +
+      '<h3>Escrituras KV / día <span class="chip ' + (kvOk ? (l.kv.estado === 'cache' ? 'alerta' : 'ok') : 'pend') + '">' +
+        (l.kv.estado === 'cache' ? 'medido ' + hace(l.kv.medido) : kvOk ? 'hoy' : 'pendiente') + '</span></h3>' +
       '<div class="limite-valor">' + (kvOk ? nf.format(l.kv.usadas) : '—') + ' <small>de ' + nf.format(l.kv.tope) + '</small></div>' +
       '<div class="limite-barra' + (kvOk ? '' : ' pendiente') + '"><i style="width:' + (kvOk ? kvPct : 0) + '%"></i></div>' +
       '<p class="limite-sub">' + (kvOk
-        ? 'Escrituras de hoy en KV, de las 1.000 del plan free. El Worker escribe solo cuando el resumen cambia.'
+        ? (l.kv.estado === 'cache'
+            ? 'Última medición real: ' + fechaCorta(l.kv.medido) + '. Cloudflare no respondió recién (' + esc(l.kv.motivo || 'sin respuesta') + '), así que se muestra la última.'
+            : 'Escrituras de hoy en KV, de las 1.000 del plan free. El Worker escribe solo cuando el resumen cambia.')
         : esc(l.kv.motivo || l.kv.nota || 'falta el token de Cloudflare') + '.') +
       '</p>' +
       '</article>';
@@ -404,18 +452,6 @@
       'Última sync ' + hace(g.ultima_sync) + '. Solo conteos: el texto de las notas vive en la bóveda.</p>';
   }
 
-  function dibujarDecisiones() {
-    const d = estado.datos.decisiones;
-    const ul = $('#decisiones');
-    if (!d.items.length) {
-      ul.innerHTML = '<li>Sin acceso a 00-Inicio.md: ' + esc(d.error || 'pendiente') + '.</li>';
-      $('#decisiones-pie').textContent = 'Se lee de la bóveda (cerebro-paesx/00-Inicio.md).';
-      return;
-    }
-    ul.innerHTML = d.items.map((t) => '<li>' + esc(t) + '</li>').join('');
-    $('#decisiones-pie').textContent = 'Lista viva de la bóveda: ' + d.fuente + '.';
-  }
-
   /* ---------- proyectos ---------- */
   function tarjetaProyecto(p) {
     const total = p.issues.cerradas + p.issues.abiertas;
@@ -430,12 +466,16 @@
       ? hace(p.ultimo_commit.fecha) + ' · ' + esc(p.ultimo_commit.sha)
       : 'sin commits';
 
-    const abiertas = p.issues_abiertas.slice(0, 5).map((i) =>
-      '<li><span class="num">#' + i.n + '</span>' +
-      (i.titulo ? '<span>' + esc(i.titulo) + '</span>' : '<span class="ms">' + (i.milestone ? esc(i.milestone) : 'sin área') + '</span>') +
-      (i.titulo && i.milestone ? '<em>' + esc(i.milestone) + '</em>' : '<em>' + hace(i.creada) + '</em>') +
-      '</li>'
-    ).join('');
+    const abiertas = p.issues_abiertas.slice(0, 5).map((i) => {
+      // En repos privados nunca va el título crudo: se usa el nombre corto
+      // público de cola.json, el mismo que en la cola.
+      const corto = nombreCorto(i);
+      const texto = corto || (p.privado ? '' : (i.titulo || ''));
+      return '<li><span class="num">#' + i.n + '</span>' +
+        (texto ? '<span>' + esc(texto) + '</span>' : '<span class="ms">' + (i.milestone ? esc(i.milestone) : 'sin área') + '</span>') +
+        (i.milestone ? '<em>' + esc(i.milestone) + '</em>' : '<em>' + hace(i.creada) + '</em>') +
+        '</li>';
+    }).join('');
 
     return '<article class="proyecto" data-t="' + p.id + '">' +
       '<div class="proyecto-cabecera">' +
@@ -477,14 +517,14 @@
     estado.datos = d;
     $('#sello').textContent = 'Actualizado ' + fechaCorta(d.generado);
     await cargarNombres();
-    dibujarCola();
+    dibujarFranja();
+    dibujarKanban();
     dibujarKpis();
     dibujarDona();
     dibujarBarras();
     dibujarCurva();
     dibujarLimites();
     dibujarBoveda();
-    dibujarDecisiones();
     dibujarProyectos();
     if (estado.tab !== 'todo' && document.querySelector('#pestanas button[data-t="' + estado.tab + '"]')) filtrar(estado.tab);
 
@@ -524,9 +564,16 @@
     document.querySelectorAll('#pestanas button').forEach((b) => {
       b.addEventListener('click', () => filtrar(b.dataset.t));
     });
+    document.querySelectorAll('#kanban-tabs button').forEach((b) => {
+      b.addEventListener('click', () => {
+        COLUMNA_KANBAN = b.dataset.col;
+        if (estado.datos) dibujarKanban();
+      });
+    });
     $('#recargar').addEventListener('click', () => cargar(true));
     window.addEventListener('resize', () => {
       Object.values(estado.graficos).forEach((g) => g.resize());
+      if (estado.datos) dibujarKanban();
     });
     const pedida = new URLSearchParams(location.search).get('tab');
     if (pedida) estado.tab = pedida;
