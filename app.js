@@ -149,7 +149,7 @@
       '<div class="hw-fila' + (sincronizando ? ' luz-cian' : activo ? ' luz-naranja' : '') + '"><span class="hw-k">Disco E:</span><span class="hw-v">' + e + '</span></div>' +
       '<div class="hw-fila' + (sincronizando ? ' luz-cian' : '') + '"><span class="hw-k">Sync</span><span class="hw-v">' + sync +
       '</span><span class="hw-sub"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i> latido ' + hace(hw.laptop.ultimo) + '</span></div>';
-    return '<article class="kpi kpi-hw">' +
+    return '<article class="kpi kpi-hw" data-panel="hw">' +
       '<div class="kpi-icono">' + (ICONOS.monitor || ICONOS.base) + '</div>' +
       '<div class="kpi-label">Hardware</div>' + filas + '</article>';
   }
@@ -229,6 +229,18 @@
     cont.querySelectorAll('.kanban-col').forEach((c) => {
       c.hidden = soloUna && c.dataset.col !== COLUMNA_KANBAN;
     });
+    document.addEventListener('click', (ev) => {
+      const objetivo = ev.target.closest('[data-panel]');
+      if (objetivo) {
+        const tipo = objetivo.getAttribute('data-panel');
+        if (tipo) abrirLateral(tipo);
+      }
+    });
+    const cerrar = $('#lateral-cerrar');
+    if (cerrar) cerrar.addEventListener('click', cerrarLateral);
+    const velo = $('#velo');
+    if (velo) velo.addEventListener('click', cerrarLateral);
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarLateral(); });
     const plegar = $('#cola-toggle');
     if (plegar) {
       plegar.addEventListener('click', () => {
@@ -276,7 +288,8 @@
 
     // valor frente a su tope real, siempre
     const ind = (k, valor, tope, s, clase) =>
-      '<div class="ind' + (clase ? ' ' + clase : '') + '">' +
+      '<div class="ind' + (clase ? ' ' + clase : '') + '" data-panel="' +
+        (k.indexOf('KV') === 0 ? 'kv' : k.indexOf('Visitas') === 0 ? 'visitas' : k.indexOf('Disco') === 0 ? 'hw' : '') + '">' +
       '<span class="ind-k">' + k + '</span>' +
       '<span class="ind-v">' + valor + (tope ? ' <em>/ ' + tope + '</em>' : '') + '</span>' +
       (s ? '<span class="ind-s">' + s + '</span>' : '') + '</div>';
@@ -292,6 +305,8 @@
         kvOk ? (kv.estado === 'cache' ? 'medido ' + hace(kv.medido) : 'escrituras') : 'pendiente', kvOk ? '' : 'pend') +
       ind('Actions', ac.privados_min != null ? nf.format(ac.privados_min) : '—', '2.000 min',
         'privados del mes', '') +
+      ind('Visitas 24 h', d.kpis.visitas && d.kpis.visitas.estado === 'ok' ? nf.format(d.kpis.visitas.valor) : '—', '',
+        d.kpis.visitas && d.kpis.visitas.estado === 'ok' ? 'beacon del Arcade' : 'sin beacon todavía', d.kpis.visitas && d.kpis.visitas.estado === 'ok' ? '' : 'pend') +
       ind('Discord', com.estado === 'ok' ? nf.format(com.valor) : '—', '',
         com.estado === 'ok' ? 'comandos · ' + esc(com.periodo) : 'sin telemetría', com.estado === 'ok' ? '' : 'pend') +
       '<div class="ind' + (vivo ? '' : ' pend') + '">' +
@@ -430,7 +445,7 @@
 
     const kvPct = l.kv.usadas == null ? null : Math.min(100, (l.kv.usadas / l.kv.tope) * 100);
     const kvOk = (l.kv.estado === 'ok' || l.kv.estado === 'cache') && kvPct != null;
-    const kv = '<article class="limite">' +
+    const kv = '<article class="limite" data-panel="kv">' +
       '<h3>Escrituras KV / día <span class="chip ' + (kvOk ? (l.kv.estado === 'cache' ? 'alerta' : 'ok') : 'pend') + '">' +
         (l.kv.estado === 'cache' ? 'medido ' + hace(l.kv.medido) : kvOk ? 'hoy' : 'pendiente') + '</span></h3>' +
       '<div class="limite-valor">' + (kvOk ? nf.format(l.kv.usadas) : '—') + ' <small>de ' + nf.format(l.kv.tope) + '</small></div>' +
@@ -466,6 +481,7 @@
   /* ---------- boveda y decisiones ---------- */
   function dibujarBoveda() {
     const g = estado.datos.grafo;
+    const cod = estado.datos.codigo || null;
     if (g.estado !== 'ok') {
       $('#boveda').innerHTML = '<div class="aviso">Sin acceso a la bóveda: ' + esc(g.error || 'pendiente') + '. Falta sumar cerebro-paesx al token del Worker.</div>';
       return;
@@ -474,15 +490,102 @@
       .sort((a, b) => b[1] - a[1])
       .map(([p, n]) => '<div class="fila"><span>' + esc(p) + '</span><b>' + n + '</b></div>')
       .join('');
+    // Grafo de codigo del Arcade: solo si el repo publica el archivo. Si no
+    // existe, la tarjeta muestra solo la boveda y lo dice.
+    const codigo = cod && cod.estado === 'ok'
+      ? '<div class="filas" style="margin-top:10px">' +
+          '<div class="fila"><span>Archivos del Arcade</span><b>' + nf.format(cod.archivos) + '</b></div>' +
+          '<div class="fila"><span>Dependencias entre archivos</span><b>' + nf.format(cod.enlaces) + '</b></div>' +
+          '<div class="fila"><span>Sin usar</span><b>' + nf.format(cod.huerfanos_total || 0) + '</b></div>' +
+        '</div>'
+      : '<p class="pie">Grafo de código del Arcade: el repo todavía no publica el archivo del grafo (' + esc((cod && cod.motivo) || 'sin graph.json') + ').</p>';
     $('#boveda').innerHTML =
       '<div class="filas">' +
       '<div class="fila"><span>Notas</span><b>' + nf.format(g.notas) + '</b></div>' +
       '<div class="fila"><span>Enlaces entre notas</span><b>' + nf.format(g.enlaces) + '</b></div>' +
       '<div class="fila"><span>Huérfanas</span><b>' + nf.format(g.huerfanas_total || 0) + '</b></div>' +
       '<div class="fila total"><span>Por proyecto</span><b></b></div>' + filas +
-      '</div>' +
+      '</div>' + codigo +
       '<p class="pie">' + (g.huerfanas && g.huerfanas.length ? 'Huérfana: ' + esc(g.huerfanas.join(', ')) + '. ' : '') +
       'Última sync ' + hace(g.ultima_sync) + '. Solo conteos: el texto de las notas vive en la bóveda.</p>';
+  }
+
+  /* ---------- panel lateral ---------- */
+  function fila(k, v) {
+    return '<div class="fila"><span>' + esc(k) + '</span><b>' + v + '</b></div>';
+  }
+
+  function contenidoLateral(tipo) {
+    const d = estado.datos;
+    if (tipo === 'kv') {
+      const kv = d.limites.kv;
+      const ok = kv.usadas != null;
+      return '<div class="filas">' +
+        fila('Escrituras hoy', ok ? nf.format(kv.usadas) : '—') +
+        fila('Tope diario (free)', nf.format(kv.tope)) +
+        fila('Uso', ok ? nf1.format((kv.usadas / kv.tope) * 100) + ' %' : '—') +
+        fila('Medido', kv.medido ? fechaCorta(kv.medido) : '—') +
+        fila('Fuente', esc(kv.fuente || '—')) +
+        '</div><p class="nota">El Worker escribe en KV solo cuando el resumen cambia y en cada latido del Puente. La tarjeta de límites y esta vista salen del mismo número medido en Cloudflare.</p>';
+    }
+    if (tipo === 'hw') {
+      const hw = d.hardware || {};
+      const l = hw.laptop || {};
+      const c = (hw.discos && hw.discos.c) || {};
+      const e = hw.disco_e || {};
+      const act = hw.actividad || {};
+      return '<div class="filas">' +
+        fila('Máquina', esc(l.maquina || '—')) +
+        fila('Conectada', l.conectada ? 'sí' : 'no') +
+        fila('Latido', l.ultimo ? hace(l.ultimo) + ' (' + segundos(l.edad_seg) + ')' : '—') +
+        fila('Disco C:', c.libre_gb != null ? nf1.format(c.libre_gb) + ' / ' + nf1.format(c.total_gb) + ' GB' : '—') +
+        fila('Disco E:', e.montado ? nf1.format(e.libre_gb) + ' / ' + nf1.format(e.total_gb) + ' GB' : 'sin montar') +
+        fila('Sync', hw.sincronizando === true ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato') +
+        fila('Actividad', act.estado ? esc(act.estado) + (act.accion ? ' · ' + esc(act.accion) : '') : 'sin dato') +
+        fila('Última orden', act.ultima ? fechaCorta(act.ultima) : '—') +
+        '</div><p class="nota">Todo sale del latido del Puente en la laptop. El latido se guarda 15 minutos: pasado ese plazo la tarjeta pasa a sin latido.</p>';
+    }
+    if (tipo === 'visitas') {
+      const v = d.kpis.visitas || {};
+      if (v.estado !== 'ok') {
+        return '<p class="nota">Todavía no hay beacon: el Arcade no manda visitas. Se implementa con Workers Analytics Engine (100.000 puntos escritos y 10.000 lecturas por día en el plan free) y se publica con la próxima build aprobada del Arcade.</p>';
+      }
+      const origenes = (v.origenes || []).map((o) => fila(o.nombre || 'directo', nf.format(o.n))).join('');
+      return '<div class="filas">' + fila('Visitas 24 h', nf.format(v.valor)) + fila('Orígenes distintos', nf.format((v.origenes || []).length)) + origenes +
+        '</div><p class="nota">Origen = referrer o utm_source de la visita, medido por el beacon del Arcade.</p>';
+    }
+    const g = d.grafo;
+    const cod = d.codigo;
+    const porProy = Object.entries(g.por_proyecto || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => fila(k, n)).join('');
+    return '<div class="filas">' +
+      fila('Notas de la bóveda', nf.format(g.notas)) +
+      fila('Enlaces', nf.format(g.enlaces)) +
+      fila('Huérfanas', nf.format(g.huerfanas_total || 0)) +
+      fila('Última sync', g.ultima_sync ? hace(g.ultima_sync) : '—') +
+      porProy +
+      (cod && cod.estado === 'ok'
+        ? fila('Archivos del Arcade', nf.format(cod.archivos)) + fila('Dependencias', nf.format(cod.enlaces))
+        : fila('Grafo del Arcade', 'no publicado')) +
+      '</div><p class="nota">Grafo de notas de cerebro-paesx y, cuando exista, el grafo de código que publica el Arcade. Solo conteos.</p>';
+  }
+
+  function abrirLateral(tipo) {
+    const caja = $('#lateral');
+    if (!caja || !tipo) return;
+    const titulos = { kv: 'Escrituras KV', hw: 'Hardware del Puente', visitas: 'Visitas del Arcade', graphify: 'Graphify' };
+    $('#lateral-titulo').textContent = titulos[tipo] || 'Detalle';
+    $('#lateral-cuerpo').innerHTML = contenidoLateral(tipo);
+    caja.classList.add('abierto');
+    caja.setAttribute('aria-hidden', 'false');
+    const velo = $('#velo');
+    if (velo) velo.hidden = false;
+  }
+
+  function cerrarLateral() {
+    const caja = $('#lateral');
+    if (caja) { caja.classList.remove('abierto'); caja.setAttribute('aria-hidden', 'true'); }
+    const velo = $('#velo');
+    if (velo) velo.hidden = true;
   }
 
   /* ---------- proyectos ---------- */
@@ -596,6 +699,18 @@
     document.querySelectorAll('#pestanas button').forEach((b) => {
       b.addEventListener('click', () => filtrar(b.dataset.t));
     });
+    document.addEventListener('click', (ev) => {
+      const objetivo = ev.target.closest('[data-panel]');
+      if (objetivo) {
+        const tipo = objetivo.getAttribute('data-panel');
+        if (tipo) abrirLateral(tipo);
+      }
+    });
+    const cerrar = $('#lateral-cerrar');
+    if (cerrar) cerrar.addEventListener('click', cerrarLateral);
+    const velo = $('#velo');
+    if (velo) velo.addEventListener('click', cerrarLateral);
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarLateral(); });
     const plegar = $('#cola-toggle');
     if (plegar) {
       plegar.addEventListener('click', () => {
