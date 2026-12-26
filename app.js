@@ -193,6 +193,13 @@
       for (const it of (c.cerradas_hoy_items || [])) cerradasFilas.push(filaCola(p, it, false));
       cerradasHoy += c.cerradas_hoy || 0;
     }
+    // Lo que se está trabajando al vuelo en el chat, sin issue: sale de la
+    // sección "En vuelo" de docs/AUDIT_STATE.md del Arcade, y el Worker manda
+    // solo el nombre corto.
+    for (const v of (estado.datos.en_vuelo || [])) {
+      enCurso.push('<div class="cola-fila curso vivo"><span class="proy">en vuelo</span>' +
+        '<span class="titulo">' + esc(v.titulo || '') + '</span></div>');
+    }
     // Si ningún issue está marcado en curso, el frente activo es el proyecto con
     // el commit más reciente: es una señal real, no una suposición.
     if (!enCurso.length) {
