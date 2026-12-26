@@ -3,16 +3,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PAES X - estado</title>
 <style>
-:root{--negro:#050505;--blanco:#FFFFFF;--cian:#00E1CD;--naranja:#FF5500}
+:root{--negro:#050505;--blanco:#FFFFFF;--cian:#00E1CD;--naranja:#FF5500;--gris:#8a8f98}
 *{box-sizing:border-box}
 body{margin:0;background:var(--negro);color:var(--blanco);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:960px;margin:0 auto;padding:32px 20px 56px}
-header.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
-h1{font-size:clamp(22px,5vw,32px);margin:0;letter-spacing:-.02em}
+main{max-width:980px;margin:0 auto;padding:28px 18px 56px}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:clamp(21px,5vw,30px);margin:0;letter-spacing:-.02em}
 h1 b{color:var(--naranja)}
-.stamp{font-size:13px;color:#8a8f98}
-.hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:24px;border:1px solid rgba(0,225,205,.22);border-radius:16px;background:linear-gradient(180deg,rgba(0,225,205,.07),rgba(0,225,205,.02));margin-bottom:24px}
-.big{font-size:clamp(40px,11vw,64px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.stamp{font-size:13px;color:var(--gris)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.tabs button{appearance:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#cfd6de;
+ font:600 14px/1 inherit;padding:10px 16px;border-radius:99px;cursor:pointer;white-space:nowrap;transition:.15s}
+.tabs button:hover{border-color:rgba(0,225,205,.45);color:#fff}
+.tabs button[aria-selected="true"]{background:rgba(0,225,205,.12);border-color:var(--cian);color:var(--cian)}
+.hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:22px;border:1px solid rgba(0,225,205,.22);
+ border-radius:16px;background:linear-gradient(180deg,rgba(0,225,205,.07),rgba(0,225,205,.02));margin-bottom:20px}
+.big{font-size:clamp(38px,10vw,60px);font-weight:800;line-height:1;letter-spacing:-.03em}
 .big span{font-size:.36em;color:var(--cian);font-weight:600;margin-left:4px}
 .hero p{margin:4px 0 0;color:#9aa3ad;font-size:14px}
 .grid{display:grid;gap:14px;grid-template-columns:1fr}
@@ -23,18 +29,81 @@ h1 b{color:var(--naranja)}
 .pct{font-size:22px;font-weight:800;color:var(--naranja);letter-spacing:-.02em}
 .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);margin:12px 0 8px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--naranja),#ff8a3d)}
-.sub{margin:0;font-size:13px;color:#8a8f98}
+.sub{margin:0;font-size:13px;color:var(--gris)}
 .note{margin:8px 0 0;font-size:13px;color:#9aa3ad}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;margin:0 6px 6px 0}
+.chip.ok{background:rgba(0,225,205,.12);color:var(--cian)}
+.chip.wait{background:rgba(255,85,0,.14);color:#ff8a3d}
+.chip.mid{background:rgba(255,255,255,.08);color:#cfd6de}
 .wait{margin-top:24px;padding:16px 18px;border-radius:14px;border:1px dashed rgba(0,225,205,.35);font-size:14px;color:#b9c2cc}
 .wait b{color:var(--cian)}
+.wait ul{margin:10px 0 0;padding-left:18px}
+.wait li{margin:4px 0}
 footer{margin-top:32px;font-size:12px;color:#6b727b;line-height:1.6}
+[hidden]{display:none!important}
 </style></head><body><main>
 <header class="top"><h1>PAES X <b>ARCADE</b> - estado</h1>
-<span class="stamp">Actualizado 26 de diciembre de 2026, 03:26</span></header>
-<section class="hero"><div class="big">23<span>%</span></div>
-<div><p><strong>3</strong> de <strong>13</strong> tareas cerradas</p>
-<p>4 areas en marcha</p></div></section>
-<section class="grid"><article class="card"><header><h2>App Web</h2><span class="pct">0%</span></header><div class="bar"><i style="width:0%"></i></div><p class="sub">0 de 3 cerradas</p><p class="note">Produccion espera tu decision de publicar.</p></article><article class="card"><header><h2>Laboratorios</h2><span class="pct">0%</span></header><div class="bar"><i style="width:0%"></i></div><p class="sub">0 de 3 cerradas</p><p class="note">Circuitos es el unico que se puede cerrar primero.</p></article><article class="card"><header><h2>Banco de Preguntas</h2><span class="pct">0%</span></header><div class="bar"><i style="width:0%"></i></div><p class="sub">0 de 3 cerradas</p><p class="note">949 items solidos, 80 frontera por reescribir.</p></article><article class="card"><header><h2>Studio 3D</h2><span class="pct">75%</span></header><div class="bar"><i style="width:75%"></i></div><p class="sub">3 de 4 cerradas</p><p class="note">Master hibrido, chequeo de salto y anillos del tunel cerrados.</p></article></section>
-<p class="wait"><b>3</b> decisiones esperando el OK del dueno del proyecto.</p>
+<span class="stamp">Actualizado 26 de diciembre de 2026, 14:20</span></header>
+
+<nav class="tabs" role="tablist">
+ <button role="tab" aria-selected="true" data-f="todo">Todo</button>
+ <button role="tab" aria-selected="false" data-f="arcade">Arcade</button>
+ <button role="tab" aria-selected="false" data-f="qx2">QX2</button>
+ <button role="tab" aria-selected="false" data-f="global">Global</button>
+</nav>
+
+<section class="hero" data-p="todo">
+ <div class="big">21<span>%</span></div>
+ <div><p><strong>3</strong> de <strong>14</strong> tareas cerradas</p><p>4 áreas en marcha</p></div>
+</section>
+
+<section class="grid">
+ <article class="card" data-p="arcade"><header><h2>App Web</h2><span class="pct">0%</span></header>
+  <div class="bar"><i style="width:0%"></i></div><p class="sub">0 de 4 cerradas</p>
+  <p class="note">Producción espera tu decisión de publicar. Entra el acceso a Discord desde la web.</p></article>
+
+ <article class="card" data-p="arcade"><header><h2>Laboratorios</h2><span class="pct">0%</span></header>
+  <div class="bar"><i style="width:0%"></i></div><p class="sub">0 de 3 cerradas</p>
+  <p class="note">Circuitos es el único que se puede cerrar primero.</p></article>
+
+ <article class="card" data-p="arcade"><header><h2>Banco de Preguntas</h2><span class="pct">0%</span></header>
+  <div class="bar"><i style="width:0%"></i></div><p class="sub">0 de 3 cerradas</p>
+  <p class="note">949 ítems sólidos, 80 frontera por reescribir.</p></article>
+
+ <article class="card" data-p="arcade"><header><h2>Studio 3D</h2><span class="pct">75%</span></header>
+  <div class="bar"><i style="width:75%"></i></div><p class="sub">3 de 4 cerradas</p>
+  <p class="note">Master híbrido y cámara continua cerrados. Falta el video nuevo desde cero.</p></article>
+
+ <article class="card" data-p="qx2"><header><h2>Desafío diario</h2><span class="chip ok">Publicando</span></header>
+  <p class="note">Sale todos los días en #desafios y el revelado va al día siguiente. Corre en bloques de 50 minutos con idempotencia probada, sin corridas de cinco horas.</p></article>
+
+ <article class="card" data-p="qx2"><header><h2>Herramientas del sitio</h2><span class="chip ok">Al dia</span></header>
+  <p class="note">Simulador sin la pregunta duplicada y con suficiencia en orden DEMRE. Calculadora apuntando al PDF del 13 de noviembre.</p></article>
+
+ <article class="card" data-p="global"><header><h2>Gestión del proyecto</h2><span class="chip mid">4 areas</span></header>
+  <p class="note">14 tareas repartidas en cuatro milestones del repositorio privado. El detalle de cada una vive allá, no acá.</p></article>
+
+ <article class="card" data-p="global"><header><h2>Infraestructura</h2><span class="chip wait">CI en pausa</span></header>
+  <p class="note">El CI de GitHub sigue bloqueado por facturación hasta el 1 de enero: lint y builds corren a mano. Producción y preview siguen en pie.</p></article>
+</section>
+
+<section class="wait" data-p="global"><b>Esperando tu OK</b>
+ <ul>
+  <li>Publicar el aviso de #anuncios del Discord.</li>
+  <li>Revisar los mensajes programados de carl.gg.</li>
+  <li>Abrir producción del Arcade con el build nuevo.</li>
+ </ul>
+</section>
+
 <footer>Solo porcentajes: el detalle de cada tarea vive en el repositorio privado.<br>Se regenera cuando se cierra un bloque.</footer>
+
+<script>
+const botones = [...document.querySelectorAll('.tabs button')];
+const bloques = [...document.querySelectorAll('[data-p]')];
+function filtrar(f){
+  botones.forEach(b => b.setAttribute('aria-selected', String(b.dataset.f === f)));
+  bloques.forEach(el => { el.hidden = !(f === 'todo' || el.dataset.p === f); });
+}
+botones.forEach(b => b.addEventListener('click', () => filtrar(b.dataset.f)));
+</script>
 </main></body></html>
