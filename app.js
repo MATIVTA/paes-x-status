@@ -118,6 +118,73 @@
     });
   }
 
+
+  /* ---------- hardware ---------- */
+  function tarjetaHardware(k, hw) {
+    const vivo = hw && hw.laptop && hw.laptop.conectada;
+    if (!vivo) {
+      return kpiHTML({
+        icono: 'monitor', label: 'Hardware', valor: '—', pendiente: true, chico: true,
+        chip: '<span class="chip pend">sin latido</span>',
+        sub: 'El Puente no reporta todavía. Obsidian: ' + hace(k.obsidian.ultima) + '.',
+      });
+    }
+    const d = hw.disco_e || {};
+    const act = hw.actividad;
+    const estado = act ? (act.estado === 'activo' ? 'activo' : 'reposo') : 'sin dato';
+    const enCurso = act && act.accion ? ' · ' + esc(act.accion) : '';
+    const c = hw.discos && hw.discos.c && hw.discos.c.libre_gb != null
+      ? nf.format(hw.discos.c.libre_gb) + ' GB libres'
+      : 'sin dato';
+    const e = d.montado ? nf.format(d.libre_gb) + ' GB libres de ' + nf.format(d.total_gb) : 'sin montar';
+    const sync = hw.sincronizando === true ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato';
+    const filas =
+      '<div class="hw-fila"><span class="hw-k">Laptop</span><span class="hw-v">' + esc(hw.laptop.maquina || 'en línea') +
+      '</span><span class="chip ' + (estado === 'activo' ? 'ok' : 'pend') + '">' + estado + enCurso + '</span></div>' +
+      '<div class="hw-fila"><span class="hw-k">Disco C:</span><span class="hw-v">' + c + '</span></div>' +
+      '<div class="hw-fila"><span class="hw-k">Disco E:</span><span class="hw-v">' + e + '</span></div>' +
+      '<div class="hw-fila"><span class="hw-k">Sync</span><span class="hw-v">' + sync + '</span><span class="hw-sub">latido ' + hace(hw.laptop.ultimo) + '</span></div>';
+    return '<article class="kpi kpi-hw">' +
+      '<div class="kpi-icono">' + (ICONOS.monitor || ICONOS.base) + '</div>' +
+      '<div class="kpi-label">Hardware</div>' + filas + '</article>';
+  }
+
+  /* ---------- cola de trabajo ---------- */
+  function filaCola(p, it, curso) {
+    const partes = ['<span class="proy">' + esc(p.nombre) + '</span>', '<span class="num">#' + it.n + '</span>'];
+    if (it.area) partes.push('<span class="area">' + esc(it.area) + '</span>');
+    if (it.titulo) partes.push('<span class="titulo">' + esc(it.titulo) + '</span>');
+    const etiqueta = it.titulo ? '' : '<span class="titulo">' + esc(p.privado ? 'tarea del proyecto' : '') + '</span>';
+    return '<a class="cola-fila' + (curso ? ' curso' : '') + '" href="' + esc(it.url || p.url || '#') + '" target="_blank" rel="noopener">' +
+      partes.join('') + etiqueta + '</a>';
+  }
+
+  function dibujarCola() {
+    const cont = $('#cola-grupos');
+    if (!cont) return;
+    const proyectos = (estado.datos.proyectos || []).filter((p) => estado.tab === 'todo' || p.id === estado.tab);
+    const enCurso = [], siguiente = [];
+    let cerradasHoy = 0;
+    for (const p of proyectos) {
+      const c = p.cola || {};
+      for (const it of (c.en_curso || [])) enCurso.push(filaCola(p, it, true));
+      for (const it of (c.siguiente || [])) siguiente.push(filaCola(p, it, false));
+      cerradasHoy += c.cerradas_hoy || 0;
+    }
+    const ok = (estado.datos.decisiones && estado.datos.decisiones.items) || [];
+    const bloque = (titulo, filas, vacio) =>
+      '<div class="cola-grupo"><h3>' + titulo + ' <span class="cuenta">' + filas.length + '</span></h3>' +
+      (filas.length ? filas.slice(0, 4).join('') : '<div class="cola-vacio">' + vacio + '</div>') + '</div>';
+    cont.innerHTML =
+      bloque('En curso', enCurso, 'nada marcado en curso ahora') +
+      bloque('Siguiente', siguiente, 'sin tareas abiertas') +
+      '<div class="cola-grupo"><h3>Esperando tu OK <span class="cuenta">' + ok.length + '</span></h3>' +
+        (ok.length ? ok.slice(0, 4).map((t) => '<div class="cola-fila"><span class="titulo">' + esc(t) + '</span></div>').join('') : '<div class="cola-vacio">nada pendiente de tu OK</div>') +
+      '</div>' +
+      '<div class="cola-grupo"><h3>Cerradas hoy <span class="cuenta">' + cerradasHoy + '</span></h3>' +
+        '<div class="cola-vacio">' + (cerradasHoy ? cerradasHoy + ' cerradas en el día' : 'todavía ninguna hoy') + '</div></div>';
+  }
+
   /* ---------- kpis ---------- */
   function kpiHTML({ icono, label, valor, sub, pendiente, chip, chico }) {
     return '<article class="kpi' + (pendiente ? ' pendiente' : '') + '">' +
@@ -141,27 +208,7 @@
       ? kpiHTML({ icono: 'ojo', label: 'Peticiones 24 h · Workers', valor: nf.format(pet.valor), sub: subPet })
       : kpiHTML({ icono: 'ojo', label: 'Peticiones 24 h · Workers', valor: '—', pendiente: true, chip: '<span class="chip pend">pendiente</span>', sub: subPet });
 
-    const hw = estado.datos.hardware || null;
-    const vivo = hw && hw.laptop && hw.laptop.conectada;
-    let pc;
-    if (vivo) {
-      const d = hw.disco_e || {};
-      const act = hw.actividad;
-      const disco = d.montado ? 'Disco E ' + nf.format(d.libre_gb) + ' GB libres de ' + nf.format(d.total_gb) : 'Disco E sin montar';
-      const actividad = act ? (act.estado === 'activo' ? 'activo' : 'en reposo') : 'sin dato';
-      pc = kpiHTML({
-        icono: 'monitor', label: 'Estado del PC',
-        chip: '<span class="chip ok">' + esc(actividad) + '</span>',
-        valor: disco,
-        sub: 'En línea, latido ' + hace(hw.laptop.ultimo) + ' · ' + esc(hw.laptop.maquina || '') + '. Obsidian ' + hace(k.obsidian.ultima) + '.',
-      });
-    } else {
-      pc = kpiHTML({
-        icono: 'monitor', label: 'Estado del PC · disco E', valor: '—', pendiente: true,
-        chip: '<span class="chip pend">pendiente</span>',
-        sub: 'Sin latido del Puente. Obsidian: ' + hace(k.obsidian.ultima) + ' (' + fechaCorta(k.obsidian.ultima) + ').',
-      });
-    }
+    const pc = tarjetaHardware(k, estado.datos.hardware);
 
     const comandos = k.comandos.estado === 'ok'
       ? kpiHTML({
@@ -389,6 +436,7 @@
   function pintar(d) {
     estado.datos = d;
     $('#sello').textContent = 'Actualizado ' + fechaCorta(d.generado);
+    dibujarCola();
     dibujarKpis();
     dibujarDona();
     dibujarBarras();
