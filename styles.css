@@ -210,3 +210,13 @@ body{
 .cola-fila.curso { border-color: rgba(255, 85, 0, .6); box-shadow: inset 3px 0 0 var(--naranja); }
 .cola-fila.curso .proy { color: var(--naranja); }
 .cola-vacio { color: var(--gris); font-size: 13px; padding: 4px 2px; }
+
+/* ---------- tarjeta de hardware ---------- */
+.kpi-hw .hw-fila {
+  display: flex; align-items: baseline; gap: 8px; justify-content: space-between;
+  padding: 3px 0; font-size: 13px; line-height: 1.3;
+}
+.kpi-hw .hw-k { color: var(--gris); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.kpi-hw .hw-v { color: var(--blanco); font-variant-numeric: tabular-nums; text-align: right; }
+.kpi-hw .hw-sub { color: var(--gris); font-size: 11px; }
+.kpi-hw .chip { margin-left: 4px; }
