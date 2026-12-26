@@ -172,6 +172,7 @@
   }
 
   let COLUMNA_KANBAN = 'siguiente';
+  const COLUMNAS_ABIERTAS = new Set();
 
   function dibujarKanban() {
     const cont = $('#kanban');
@@ -204,13 +205,15 @@
     // la bóveda: una lista paralela se queda vieja y miente.
 
     const columna = (id, titulo, filas, cuenta, vacio, tope) => {
-      const visibles = filas.slice(0, tope || 8);
+      const abierta = COLUMNAS_ABIERTAS.has(id);
+      const visibles = abierta ? filas : filas.slice(0, tope || 8);
       const resto = filas.length - visibles.length;
       return '<div class="kanban-col" data-col="' + id + '">' +
         '<h3>' + titulo + '<span class="cuenta">' + cuenta + '</span></h3>' +
         '<div class="kanban-lista">' +
         (visibles.length ? visibles.join('') : '<div class="cola-vacio">' + vacio + '</div>') +
-        (resto > 0 ? '<div class="kanban-mas">y ' + resto + ' más</div>' : '') +
+        (resto > 0 ? '<button type="button" class="kanban-mas" data-mas="' + id + '">y ' + resto + ' más</button>' : '') +
+        (abierta && filas.length > (tope || 8) ? '<button type="button" class="kanban-mas" data-menos="' + id + '">ver menos</button>' : '') +
         '</div></div>';
     };
 
@@ -237,15 +240,6 @@
     const velo = $('#velo');
     if (velo) velo.addEventListener('click', cerrarLateral);
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarLateral(); });
-    const plegar = $('#cola-toggle');
-    if (plegar) {
-      plegar.addEventListener('click', () => {
-        const caja = $('#cola-bloque');
-        const abierto = plegar.getAttribute('aria-expanded') !== 'false';
-        plegar.setAttribute('aria-expanded', String(!abierto));
-        if (caja) caja.classList.toggle('plegada', abierto);
-      });
-    }
     document.querySelectorAll('#kanban-tabs button').forEach((b) => {
       b.setAttribute('aria-selected', String(b.dataset.col === COLUMNA_KANBAN));
     });
@@ -707,6 +701,15 @@
     const velo = $('#velo');
     if (velo) velo.addEventListener('click', cerrarLateral);
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarLateral(); });
+    const cont = $('#kanban');
+    if (cont) {
+      cont.addEventListener('click', (ev) => {
+        const mas = ev.target.closest('[data-mas]');
+        const menos = ev.target.closest('[data-menos]');
+        if (mas) { COLUMNAS_ABIERTAS.add(mas.getAttribute('data-mas')); if (estado.datos) dibujarKanban(); }
+        if (menos) { COLUMNAS_ABIERTAS.delete(menos.getAttribute('data-menos')); if (estado.datos) dibujarKanban(); }
+      });
+    }
     const plegar = $('#cola-toggle');
     if (plegar) {
       plegar.addEventListener('click', () => {
