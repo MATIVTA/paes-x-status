@@ -277,3 +277,28 @@ body{
   .kanban{grid-template-columns:1fr;gap:10px}
   .kanban-col[hidden]{display:none}
 }
+
+
+/* ---------- valor / tope, luces y cola plegable ---------- */
+.franja .ind-v em { font-style: normal; font-weight: 600; color: var(--gris); font-size: 12px; letter-spacing: 0; }
+.franja { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.franja .ind.luz-naranja { border-color: rgba(255,85,0,.55); box-shadow: 0 0 0 1px rgba(255,85,0,.18) inset, 0 0 18px rgba(255,85,0,.10); }
+.franja .ind.luz-naranja .ind-v { color: var(--naranja); }
+.franja .ind.luz-cian { border-color: rgba(0,225,205,.5); box-shadow: 0 0 0 1px rgba(0,225,205,.16) inset, 0 0 18px rgba(0,225,205,.10); }
+.franja .ind.luz-cian .ind-v { color: var(--cian); }
+.franja .ind-s .punto { margin-right: 5px; }
+.punto.ambar { background: #f0a02a; }
+.kpi-hw .hw-v em { font-style: normal; font-weight: 600; color: var(--gris); }
+.kpi-hw .hw-fila.luz-naranja { box-shadow: inset 2px 0 0 var(--naranja); padding-left: 7px; }
+.kpi-hw .hw-fila.luz-naranja .hw-v { color: var(--naranja); }
+.kpi-hw .hw-fila.luz-cian { box-shadow: inset 2px 0 0 var(--cian); padding-left: 7px; }
+.kpi-hw .hw-fila.luz-cian .hw-v { color: var(--cian); }
+.kpi-hw .hw-sub .punto { margin-right: 4px; }
+.plegable {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+  color: var(--blanco); font: 700 14.5px/1.2 inherit; display: inline-flex; align-items: center; gap: 7px;
+}
+.plegable .flecha { color: var(--gris); font-size: 12px; transition: transform .15s; }
+.plegable[aria-expanded="false"] .flecha { transform: rotate(-90deg); }
+.plegable:hover .flecha { color: var(--cian); }
+.bloque-kanban.plegada .kanban, .bloque-kanban.plegada .kanban-tabs { display: none; }
