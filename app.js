@@ -200,12 +200,8 @@
           '<span class="titulo">frente activo</span><span class="area">último commit ' + hace(p.ultimo_commit.fecha) + '</span></div>');
       }
     }
-    // Si ningún issue lleva la etiqueta esperando-ok, se muestra la lista de la
-    // bóveda (00-Inicio.md) para no dejar la columna vacía.
-    if (!okFilas.length) {
-      const deBoveda = (estado.datos.decisiones && estado.datos.decisiones.items) || [];
-      for (const t of deBoveda) okFilas.push('<div class="cola-fila"><span class="titulo">' + esc(t) + '</span></div>');
-    }
+    // La columna sale solo de la etiqueta esperando-ok en GitHub. Sin respaldo de
+    // la bóveda: una lista paralela se queda vieja y miente.
 
     const columna = (id, titulo, filas, cuenta, vacio, tope) => {
       const visibles = filas.slice(0, tope || 8);
