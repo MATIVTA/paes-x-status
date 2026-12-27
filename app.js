@@ -672,6 +672,7 @@
     dibujarFranja();
     dibujarKanban();
     pintarHistorial();
+    pintarSkills();
     dibujarKpis();
     dibujarDona();
     dibujarBarras();
@@ -731,6 +732,49 @@
     } catch (e) {
       // sin pulso no se toca nada: queda lo ultimo que se supo
     }
+  }
+
+  /* ---------- skills y cobertura ---------- */
+  // El manifiesto lo publica el repo del Arcade en studio/skills-manifest.json y
+  // el Worker lo deja en /resumen.json desde el mismo cron de 10 min.
+  function pintarSkills() {
+    const d = estado.datos || {};
+    const s = d.skills || {};
+    const lista = s.lista || [];
+    const sello = $('#skills-sello');
+    const caja = $('#skills-lista');
+    const ult = $('#skills-ultima');
+    if (!caja || !ult) return;
+    if (sello) {
+      sello.textContent = s.estado === 'ok'
+        ? (s.verificadas || 0) + ' de ' + (s.total || lista.length) + ' verificadas'
+        : (s.estado === 'pendiente' ? 'sin manifiesto todavía' : 'no se pudo leer');
+    }
+    if (!lista.length) {
+      caja.innerHTML = '<div class="hist-vacio">' +
+        (s.estado === 'pendiente' ? 'se publica en studio/skills-manifest.json' : 'sin skills para mostrar') + '</div>';
+    } else {
+      caja.innerHTML = lista.map((k) => {
+        const fila = '<div class="skills-fila"><span class="punto ' + (k.verificada ? 'ok' : 'no') + '"></span>' +
+          '<span class="skills-nombre">' + esc(k.nombre) + '</span>' +
+          '<span class="skills-presets">' + (k.presets && k.presets.length ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets') : 'sin presets') + '</span></div>';
+        const chips = k.presets && k.presets.length
+          ? '<div class="skills-chips">' + k.presets.slice(0, 8).map((pr) => '<span class="chip">' + esc(pr) + '</span>').join('') + '</div>'
+          : '';
+        return fila + chips;
+      }).join('');
+    }
+    const u = s.ultima;
+    if (!u) {
+      ult.innerHTML = '<span class="et">Última usada</span>sin dato todavía';
+      return;
+    }
+    const commit = u.commit
+      ? ' · commit <a href="https://github.com/MATIVTA/paes-x-arcade/commit/' + encodeURIComponent(u.commit) + '" target="_blank" rel="noopener">' + esc(String(u.commit).slice(0, 7)) + '</a>'
+      : '';
+    ult.innerHTML = '<span class="et">Última usada</span><strong>' + esc(u.skill || '—') + '</strong>' +
+      (u.preset ? ' · <span class="chip ok">' + esc(u.preset) + '</span>' : '') +
+      (u.escena ? ' · ' + esc(u.escena) : '') + commit;
   }
 
   /* ---------- historial ---------- */
