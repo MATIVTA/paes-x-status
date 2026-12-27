@@ -760,7 +760,11 @@
       caja.innerHTML = '<div class="hist-vacio">' +
         (s.estado === 'pendiente' ? 'se publica en studio/skills-manifest.json' : 'sin skills para mostrar') + '</div>';
     } else {
-      caja.innerHTML = lista.map((k) => {
+      const conPresets = lista.filter((k) => k.presets && k.presets.length).length;
+      const docs = lista.length - conPresets;
+      const nota = '<div class="skills-nota">' + conPresets + (conPresets === 1 ? ' con presets de movimiento' : ' con presets de movimiento') +
+        ' · ' + docs + (docs === 1 ? ' documento de control' : ' documentos de control') + '</div>';
+      caja.innerHTML = nota + lista.map((k) => {
         const fila = '<div class="skills-fila"><span class="punto ' + (k.verificada ? 'ok' : 'no') + '"></span>' +
           '<span class="skills-nombre">' + esc(k.nombre) + '</span>' +
           '<span class="skills-presets">' + (k.presets && k.presets.length
