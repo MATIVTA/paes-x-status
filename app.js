@@ -130,19 +130,24 @@
       });
     }
     const d = hw.disco_e || {};
+    const pulso = hw.pulso || {};
     const act = hw.actividad;
     const estado = act ? (act.estado === 'activo' ? 'activo' : 'reposo') : 'sin dato';
     const enCurso = act && act.accion ? ' · ' + esc(act.accion) : '';
     const sincronizando = hw.sincronizando === true;
     const activo = !!act && act.estado === 'activo';
-    const c = hw.discos && hw.discos.c && hw.discos.c.libre_gb != null
-      ? nf1.format(hw.discos.c.libre_gb) + ' <em>/ ' + nf1.format(hw.discos.c.total_gb) + '</em> GB'
+    // El latido trae C cada 5 min; el pulso de 30 s lo trae al día mientras hay
+    // actividad, así que se usa el que haya.
+    const cDato = (hw.discos && hw.discos.c && hw.discos.c.libre_gb != null)
+      ? hw.discos.c
+      : (pulso.disco_c && pulso.disco_c.total_gb ? pulso.disco_c : null);
+    const c = cDato
+      ? nf1.format(cDato.libre_gb) + ' <em>/ ' + nf1.format(cDato.total_gb) + '</em> GB'
       : 'sin dato';
     const e = d.montado ? nf1.format(d.libre_gb) + ' <em>/ ' + nf1.format(d.total_gb) + '</em> GB' : 'sin montar';
     const sync = sincronizando ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato';
     const edad = hw.laptop.edad_seg;
     const fresco = edad != null && edad < 300;
-    const pulso = hw.pulso || {};
     const baseC = activo ? 'luz-naranja' : '';
     const baseE = sincronizando ? 'luz-cian' : activo ? 'luz-naranja' : '';
     const filas =
@@ -274,7 +279,7 @@
     const d = estado.datos;
     const hw = d.hardware || {};
     const vivo = hw.laptop && hw.laptop.conectada;
-    const c = (hw.discos && hw.discos.c) || null;
+    const c = (hw.discos && hw.discos.c) || (hw.pulso && hw.pulso.disco_c) || null;
     const e = hw.disco_e || {};
     const pet = d.kpis.peticiones24h || {};
     const com = d.kpis.comandos || {};
@@ -535,7 +540,7 @@
     if (tipo === 'hw') {
       const hw = d.hardware || {};
       const l = hw.laptop || {};
-      const c = (hw.discos && hw.discos.c) || {};
+      const c = (hw.discos && hw.discos.c) || (hw.pulso && hw.pulso.disco_c) || {};
       const e = hw.disco_e || {};
       const act = hw.actividad || {};
       return '<div class="filas">' +
