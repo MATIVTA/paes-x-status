@@ -234,9 +234,12 @@
         '</div></div>';
     };
 
+    // Orden estricto de arriba abajo: primero lo que esta en curso, despues la
+    // cola por prioridad (P0, P1, P2 y al final sin etiqueta). La cola muestra
+    // solo tres filas antes del pliegue para que esas tres sean las mas altas.
     cont.innerHTML =
-      columna('siguiente', 'Siguiente', siguiente, siguiente.length, 'sin tareas abiertas') +
       columna('encurso', 'En curso', enCurso, enCurso.length, 'nada marcado en curso ahora') +
+      columna('siguiente', 'Siguiente', siguiente, siguiente.length, 'sin tareas abiertas', 3) +
       columna('ok', 'Esperando tu OK', okFilas, okFilas.length, 'nada pendiente de tu OK') +
       columna('cerradas', 'Cerradas hoy', cerradasFilas, cerradasHoy, 'todavía ninguna hoy');
 
