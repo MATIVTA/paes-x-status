@@ -183,7 +183,7 @@
       partes.join('') + '</a>';
   }
 
-  let COLUMNA_KANBAN = 'encurso';
+  let COLUMNA_KANBAN = 'siguiente';
   const COLUMNAS_ABIERTAS = new Set();
 
   function dibujarKanban() {
@@ -240,8 +240,8 @@
     // cola por prioridad (P0, P1, P2 y al final sin etiqueta). La cola muestra
     // solo tres filas antes del pliegue para que esas tres sean las mas altas.
     cont.innerHTML =
-      columna('encurso', 'En curso', enCurso, enCurso.length, 'nada marcado en curso ahora') +
       columna('siguiente', 'Siguiente', siguiente, siguiente.length, 'sin tareas abiertas', 3) +
+      columna('encurso', 'En curso', enCurso, enCurso.length, 'nada marcado en curso ahora') +
       columna('ok', 'Esperando tu OK', okFilas, okFilas.length, 'nada pendiente de tu OK') +
       columna('cerradas', 'Cerradas hoy', cerradasFilas, cerradasHoy, 'todavía ninguna hoy');
 
