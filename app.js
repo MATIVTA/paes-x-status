@@ -746,9 +746,15 @@
     const ult = $('#skills-ultima');
     if (!caja || !ult) return;
     if (sello) {
-      sello.textContent = s.estado === 'ok'
-        ? (s.verificadas || 0) + ' de ' + (s.total || lista.length) + ' verificadas'
-        : (s.estado === 'pendiente' ? 'sin manifiesto todavía' : 'no se pudo leer');
+      const g = s.gate || null;
+      const cuenta = (s.total || lista.length) + (s.total === 1 ? ' skill' : ' skills');
+      if (s.estado !== 'ok') {
+        sello.textContent = s.estado === 'pendiente' ? 'sin manifiesto todavía' : 'no se pudo leer';
+      } else if (g && g.estado) {
+        sello.textContent = (g.estado === 'ok' ? 'gate en verde' : 'gate con ' + (g.hallazgos || 0) + ' hallazgos') + ' · ' + cuenta;
+      } else {
+        sello.textContent = cuenta + ' · ' + (s.verificadas || 0) + ' verificadas';
+      }
     }
     if (!lista.length) {
       caja.innerHTML = '<div class="hist-vacio">' +
@@ -757,7 +763,9 @@
       caja.innerHTML = lista.map((k) => {
         const fila = '<div class="skills-fila"><span class="punto ' + (k.verificada ? 'ok' : 'no') + '"></span>' +
           '<span class="skills-nombre">' + esc(k.nombre) + '</span>' +
-          '<span class="skills-presets">' + (k.presets && k.presets.length ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets') : 'sin presets') + '</span></div>';
+          '<span class="skills-presets">' + (k.presets && k.presets.length
+            ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets')
+            : ((k.control && k.control.length) ? esc(k.control.join(' · ')) : 'sin presets')) + '</span></div>';
         const chips = k.presets && k.presets.length
           ? '<div class="skills-chips">' + k.presets.slice(0, 8).map((pr) => '<span class="chip">' + esc(pr) + '</span>').join('') + '</div>'
           : '';
