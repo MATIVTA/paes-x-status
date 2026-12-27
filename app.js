@@ -747,7 +747,9 @@
     if (t.length <= tope) return t;
     const corte = t.slice(0, tope);
     const i = corte.lastIndexOf(' ');
-    const base = i > tope * 0.5 ? corte.slice(0, i) : corte;
+    let base = (i > tope * 0.5 ? corte.slice(0, i) : corte).replace(/[\s,;:.\-]+$/, '');
+    // Si el corte deja colgando una palabra de enlace, tambien se va.
+    base = base.replace(/\s+(de|del|la|el|los|las|y|o|con|para|en|a|por|que)$/i, '');
     return base.replace(/[\s,;:.\-]+$/, '');
   }
 
