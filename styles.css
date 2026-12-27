@@ -391,7 +391,8 @@ body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out i
   .bloque-skills .skills-cuerpo { grid-template-columns: minmax(0, 1fr); }
   /* En 390 el nombre va arriba y su control o sus presets bajan a la linea de abajo. */
   .skills-fila { flex-wrap: wrap; }
-  .skills-nombre { flex: 1 1 100%; }
+  .skills-fila .punto { flex: 0 0 auto; }
+  .skills-nombre { flex: 1 1 calc(100% - 15px); }
   .skills-presets { flex: 0 0 auto; margin-left: 15px; white-space: normal; }
 }
 .skills-nota { font-size: 11.5px; color: var(--gris); margin: 0 0 6px 15px; }
