@@ -738,71 +738,80 @@
   }
 
   /* ---------- skills y cobertura ---------- */
-  // El manifiesto lo publica el repo del Arcade en studio/skills-manifest.json y
-  // el Worker lo deja en /resumen.json desde el mismo cron de 10 min.
-  // Corta por palabras completas, sin puntos suspensivos: si el nombre no cabe
-  // en dos lineas se queda con las palabras que entran y el completo va en title.
+  // Acordeon plegado por defecto, con la misma cabecera y flecha que la cola y
+  // el historial. Adentro va el inventario por grupos del manifiesto del estudio
+  // y las ultimas aplicaciones. El manifiesto lo publica el repo del Arcade y lo
+  // deja en /resumen.json el mismo cron de 10 min.
   function nombreSkill(txt, tope) {
     const t = String(txt || '').trim();
     if (t.length <= tope) return t;
     const corte = t.slice(0, tope);
     const i = corte.lastIndexOf(' ');
     let base = (i > tope * 0.5 ? corte.slice(0, i) : corte).replace(/[\s,;:.\-]+$/, '');
-    // Si el corte deja colgando una palabra de enlace, tambien se va.
     base = base.replace(/\s+(de|del|la|el|los|las|y|o|con|para|en|a|por|que)$/i, '');
     return base.replace(/[\s,;:.\-]+$/, '');
+  }
+
+  // Solo se pinta como enlace un destino de GitHub del proyecto. Cualquier otra
+  // cosa, o un item marcado sin_archivo, se muestra como texto: nunca link roto.
+  function enlaceFiable(u) {
+    return /^https:\/\/github\.com\/MATIVTA\/[A-Za-z0-9_.\-]+\/(blob|commit|tree)\/[^\s"'<>]+$/i.test(String(u || ''));
   }
 
   function pintarSkills() {
     const d = estado.datos || {};
     const s = d.skills || {};
-    const lista = s.lista || [];
     const sello = $('#skills-sello');
-    const caja = $('#skills-lista');
-    const ult = $('#skills-ultima');
-    if (!caja || !ult) return;
+    const caja = $('#skills-cuerpo');
+    if (!caja) return;
+    const lista = s.lista || [];
+    const grupos = s.grupos || [];
+    const aplic = s.aplicaciones || [];
+    const total = s.total || lista.length;
+    const u = s.ultima || null;
     if (sello) {
       const g = s.gate || null;
-      const cuenta = (s.total || lista.length) + (s.total === 1 ? ' skill' : ' skills');
-      if (s.estado !== 'ok') {
-        sello.textContent = s.estado === 'pendiente' ? 'sin manifiesto todavía' : 'no se pudo leer';
-      } else if (g && g.estado) {
-        sello.textContent = (g.estado === 'ok' ? 'gate en verde' : 'gate con ' + (g.hallazgos || 0) + ' hallazgos') + ' · ' + cuenta;
-      } else {
-        sello.textContent = cuenta + ' · ' + (s.verificadas || 0) + ' verificadas';
-      }
+      const estadoTxt = s.estado === 'ok'
+        ? (g && g.estado ? (g.estado === 'ok' ? 'gate en verde' : 'gate con ' + (g.hallazgos || 0) + ' hallazgos') : 'manifiesto leído')
+        : (s.estado === 'pendiente' ? 'sin manifiesto todavía' : 'no se pudo leer');
+      sello.textContent = estadoTxt + ' · ' + total + ' skills' + (u && u.skill ? ' · última usada: ' + u.skill : '');
     }
-    if (!lista.length) {
-      caja.innerHTML = '<div class="hist-vacio">' +
-        (s.estado === 'pendiente' ? 'se publica en studio/skills-manifest.json' : 'sin skills para mostrar') + '</div>';
-    } else {
-      const conPresets = lista.filter((k) => k.presets && k.presets.length).length;
-      const docs = lista.length - conPresets;
-      const nota = '<div class="skills-nota">' + conPresets + (conPresets === 1 ? ' con presets de movimiento' : ' con presets de movimiento') +
-        ' · ' + docs + (docs === 1 ? ' documento de control' : ' documentos de control') + '</div>';
-      caja.innerHTML = nota + lista.map((k) => {
-        const fila = '<div class="skills-fila"><span class="punto ' + (k.verificada ? 'ok' : 'no') + '"></span>' +
-          '<span class="skills-nombre" title="' + esc(k.nombre) + '">' + esc(nombreSkill(k.nombre, 52)) + '</span>' +
-          '<span class="skills-presets">' + (k.presets && k.presets.length
-            ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets')
-            : ((k.control && k.control.length) ? esc(k.control.join(' · ')) : 'sin presets')) + '</span></div>';
-        const chips = k.presets && k.presets.length
-          ? '<div class="skills-chips">' + k.presets.slice(0, 8).map((pr) => '<span class="chip">' + esc(pr) + '</span>').join('') + '</div>'
-          : '';
-        return fila + chips;
-      }).join('');
+    const fila = (k) => {
+      const nom = esc(nombreSkill(k.nombre, 60));
+      const dentro = (!k.sin_archivo && enlaceFiable(k.url))
+        ? '<a href="' + esc(k.url) + '" target="_blank" rel="noopener">' + nom + '</a>'
+        : '<span>' + nom + '</span>';
+      const extra = (k.presets && k.presets.length)
+        ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets')
+        : (k.nota ? esc(nombreSkill(k.nota, 46)) : '');
+      return '<div class="skills-fila"><span class="punto ' + (k.sin_archivo ? '' : 'ok') + '"></span>' +
+        '<span class="skills-nombre" title="' + esc(k.nombre) + '">' + dentro + '</span>' +
+        (extra ? '<span class="skills-presets">' + extra + '</span>' : '') + '</div>';
+    };
+    const bloqueGrupo = (g) => '<div class="skills-grupo"><h3>' + esc(g.nombre) + '</h3>' +
+      (g.items || []).map(fila).join('') + '</div>';
+    let cuerpo = '';
+    if (grupos.length) cuerpo = grupos.map(bloqueGrupo).join('');
+    else if (lista.length) cuerpo = bloqueGrupo({ nombre: 'Skills activas', items: lista });
+    else cuerpo = '<div class="hist-vacio">se publica en studio/skills-manifest.json</div>';
+    if (u) {
+      const commit = u.commit
+        ? (enlaceFiable(u.url) ? ' · commit <a href="' + esc(u.url) + '" target="_blank" rel="noopener">' + esc(String(u.commit).slice(0, 7)) + '</a>'
+          : ' · commit ' + esc(String(u.commit).slice(0, 7)))
+        : '';
+      cuerpo = '<div class="skills-ultima"><span class="et">Última usada</span><strong>' + esc(u.skill || '—') + '</strong>' +
+        (u.preset ? ' · <span class="chip ok">' + esc(u.preset) + '</span>' : '') +
+        (u.escena ? ' · ' + esc(u.escena) : '') + commit + '</div>' + cuerpo;
     }
-    const u = s.ultima;
-    if (!u) {
-      ult.innerHTML = '<span class="et">Última usada</span>sin dato todavía';
-      return;
+    if (aplic.length) {
+      cuerpo += '<div class="skills-grupo skills-aplic"><h3>Últimas aplicaciones</h3>' +
+        aplic.map((x) => '<div class="skills-fila"><span class="num">' + esc(x.fecha ? fechaCorta(x.fecha) : '—') + '</span>' +
+          '<span class="skills-nombre">' + esc(nombreSkill(x.que || '', 34)) + (x.donde ? ' · ' + esc(nombreSkill(x.donde, 40)) : '') + '</span>' +
+          '<span class="skills-presets">' + (enlaceFiable(x.url)
+            ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(String(x.commit || '').slice(0, 7)) + '</a>'
+            : esc(String(x.commit || '').slice(0, 7))) + '</span></div>').join('') + '</div>';
     }
-    const commit = u.commit
-      ? ' · commit <a href="https://github.com/MATIVTA/paes-x-arcade/commit/' + encodeURIComponent(u.commit) + '" target="_blank" rel="noopener">' + esc(String(u.commit).slice(0, 7)) + '</a>'
-      : '';
-    ult.innerHTML = '<span class="et">Última usada</span><strong>' + esc(u.skill || '—') + '</strong>' +
-      (u.preset ? ' · <span class="chip ok">' + esc(u.preset) + '</span>' : '') +
-      (u.escena ? ' · ' + esc(u.escena) : '') + commit;
+    caja.innerHTML = cuerpo;
   }
 
   /* ---------- historial ---------- */
@@ -926,6 +935,17 @@
     $('#recargar').addEventListener('click', () => cargar(true));
     latirPulso();
     setInterval(latirPulso, 10000);
+    const skillsToggle = $('#skills-toggle');
+    if (skillsToggle) {
+      skillsToggle.addEventListener('click', () => {
+        const cajaS = $('#skills-bloque');
+        const abiertoS = skillsToggle.getAttribute('aria-expanded') !== 'false';
+        skillsToggle.setAttribute('aria-expanded', String(!abiertoS));
+        if (cajaS) cajaS.classList.toggle('plegada', abiertoS);
+        const flS = skillsToggle.querySelector('.flecha');
+        if (flS) flS.textContent = abiertoS ? '▸' : '▾';
+      });
+    }
     const hist = $('#hist-toggle');
     if (hist) {
       hist.addEventListener('click', () => {
