@@ -148,11 +148,13 @@
     const sync = sincronizando ? 'sincronizando' : hw.sincronizando === false ? 'en reposo' : 'sin dato';
     const edad = hw.laptop.edad_seg;
     const fresco = edad != null && edad < 300;
-    const baseC = activo ? 'luz-naranja' : '';
-    const baseE = sincronizando ? 'luz-cian' : activo ? 'luz-naranja' : '';
+    const pctC = (cDato && cDato.total_gb) ? cDato.libre_gb / cDato.total_gb : null;
+    const pctE = (d.montado && d.total_gb) ? d.libre_gb / d.total_gb : null;
+    const baseC = (pctC != null && pctC < 0.15) ? 'luz-naranja' : '';
+    const baseE = sincronizando ? 'luz-cian' : ((pctE != null && pctE < 0.15) ? 'luz-naranja' : '');
     const filas =
       '<div class="hw-fila"><span class="hw-k">Laptop</span><span class="hw-v">' + esc(hw.laptop.maquina || 'en línea') +
-      '</span><span class="chip ' + (estado === 'activo' ? 'ok' : 'pend') + '">' + estado + enCurso + '</span></div>' +
+      '</span><span class="chip ' + (estado === 'activo' ? 'ok' : 'pend') + '">' + (estado === 'activo' ? 'en línea' : estado) + enCurso + '</span></div>' +
       '<div class="hw-fila' + (baseC ? ' ' + baseC : '') + '" data-luz="c" data-luz-base="' + baseC + '"><span class="hw-k">Disco C:</span><span class="hw-v">' + c + '</span></div>' +
       '<div class="hw-fila' + (baseE ? ' ' + baseE : '') + '" data-luz="e" data-luz-base="' + baseE + '"><span class="hw-k">Disco E:</span><span class="hw-v">' + e + '</span></div>' +
       '<div class="hw-fila' + (sincronizando ? ' luz-cian' : '') + '"><span class="hw-k">Sync</span><span class="hw-v">' + sync +
@@ -294,6 +296,9 @@
     const act = hw.actividad || {};
     const activo = act.estado === 'activo';
     const sincronizando = hw.sincronizando === true;
+    // El color de un disco dice espacio, no actividad: naranja solo si queda
+    // menos del 15 % libre. La actividad real la marca el pulso de 30 s.
+    const poco = (dato) => !!(dato && dato.total_gb && dato.libre_gb != null && (dato.libre_gb / dato.total_gb) < 0.15);
     const edad = hw.laptop ? hw.laptop.edad_seg : null;
     const fresco = edad != null && edad < 300;
     const kvOk = (kv.estado === 'ok' || kv.estado === 'cache') && kv.usadas != null;
@@ -310,9 +315,9 @@
 
     cont.innerHTML =
       ind('Disco C:', vivo && c ? nf1.format(c.libre_gb) : '—', vivo && c ? nf1.format(c.total_gb) + ' GB' : '',
-        vivo ? 'GB libres' : 'sin latido', vivo ? (activo ? 'luz-naranja' : '') : 'pend', 'c') +
+        vivo ? 'GB libres' : 'sin latido', vivo ? (poco(c) ? 'luz-naranja' : '') : 'pend', 'c') +
       ind('Disco E:', vivo && e.montado ? nf1.format(e.libre_gb) : '—', vivo && e.montado ? nf1.format(e.total_gb) + ' GB' : '',
-        vivo && e.montado ? 'GB libres' : 'sin montar', vivo && e.montado ? (sincronizando ? 'luz-cian' : activo ? 'luz-naranja' : '') : 'pend', 'e') +
+        vivo && e.montado ? 'GB libres' : 'sin montar', vivo && e.montado ? (sincronizando ? 'luz-cian' : poco(e) ? 'luz-naranja' : '') : 'pend', 'e') +
       ind('Workers 24 h', pet.estado === 'ok' ? nf.format(pet.valor) : '—', '100.000',
         pet.estado === 'ok' ? 'peticiones' : 'pendiente', pet.estado === 'ok' ? '' : 'pend') +
       ind('KV hoy', kvOk ? nf.format(kv.usadas) : '—', '1.000',
@@ -324,10 +329,10 @@
       ind('Discord', com.estado === 'ok' ? nf.format(com.valor) : '—', '',
         com.estado === 'ok' ? 'comandos · ' + esc(com.periodo) : 'sin telemetría', com.estado === 'ok' ? '' : 'pend') +
       '<div class="ind' + (vivo ? '' : ' pend') + '">' +
-        '<span class="ind-k">Sync</span>' +
+        '<span class="ind-k">Bóveda</span>' +
         '<span class="ind-v">' + (sync ? hace(sync) : '—') + '</span>' +
         '<span class="ind-s"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i>' +
-          (vivo ? 'latido ' + hace(hw.laptop.ultimo) : 'sin latido') + '</span></div>';
+          'último commit · latido ' + (vivo ? hace(hw.laptop.ultimo) : 'sin dato') + '</span></div>';
   }
 
   /* ---------- kpis ---------- */
@@ -483,7 +488,7 @@
 
     const sync = l.obsidian.ultima_sync;
     const obsidian = '<article class="limite">' +
-      '<h3>Último sync de Obsidian <span class="chip ok">exacto</span></h3>' +
+      '<h3>Última escritura en la bóveda <span class="chip ok">exacto</span></h3>' +
       '<div class="limite-valor">' + (sync ? hace(sync) : '—') + '</div>' +
       '<div class="limite-barra"><i style="width:100%"></i></div>' +
       '<p class="limite-sub">' + (sync ? fechaCorta(sync) : 'sin dato') + '. Último commit de cerebro-paesx (plugin Obsidian Git).</p>' +
