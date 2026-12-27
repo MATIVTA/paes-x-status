@@ -707,6 +707,12 @@
       const usar = clase || el.getAttribute('data-luz-base') || '';
       if (usar) el.classList.add(usar);
     });
+    // El resumen se refresca cada 10 min; el pulso trae el espacio libre de C:
+    // al día, así que se escribe acá sin esperar al resumen.
+    if (p && p.disco_c && p.disco_c.total_gb) {
+      const texto = nf1.format(p.disco_c.libre_gb) + ' <em>/ ' + nf1.format(p.disco_c.total_gb) + '</em> GB';
+      document.querySelectorAll('[data-luz="c"] .hw-v, [data-luz="c"] .ind-v').forEach((el) => { el.innerHTML = texto; });
+    }
     document.body.classList.toggle('pulso-vivo', activo);
     const chip = $('#pulso-chip');
     if (chip) chip.textContent = activo ? 'leyendo y escribiendo' : 'disco en reposo';
