@@ -292,7 +292,11 @@
     const com = d.kpis.comandos || {};
     const kv = d.limites.kv || {};
     const ac = d.limites.actions || {};
-    const sync = d.limites.obsidian.ultima_sync;
+    // El Puente manda la hora real de su ultima corrida de sync; el commit del
+    // repo solo dice cuando se escribio algo por ultima vez. Si viene lo del
+    // Puente, manda eso.
+    const syncPuente = hw.ultimo_sync || null;
+    const sync = syncPuente || d.limites.obsidian.ultima_sync;
     const act = hw.actividad || {};
     const activo = act.estado === 'activo';
     const sincronizando = hw.sincronizando === true;
@@ -332,7 +336,7 @@
         '<span class="ind-k">Bóveda</span>' +
         '<span class="ind-v">' + (sync ? hace(sync) : '—') + '</span>' +
         '<span class="ind-s"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i>' +
-          'último commit</span></div>';
+          (syncPuente ? 'sync del Puente' : 'último commit') + '</span></div>';
   }
 
   /* ---------- kpis ---------- */
