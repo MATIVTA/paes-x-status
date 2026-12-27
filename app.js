@@ -742,7 +742,7 @@
   // el Worker lo deja en /resumen.json desde el mismo cron de 10 min.
   // Corta por palabras completas, sin puntos suspensivos: si el nombre no cabe
   // en dos lineas se queda con las palabras que entran y el completo va en title.
-  function nombreCorto(txt, tope) {
+  function nombreSkill(txt, tope) {
     const t = String(txt || '').trim();
     if (t.length <= tope) return t;
     const corte = t.slice(0, tope);
@@ -782,7 +782,7 @@
         ' · ' + docs + (docs === 1 ? ' documento de control' : ' documentos de control') + '</div>';
       caja.innerHTML = nota + lista.map((k) => {
         const fila = '<div class="skills-fila"><span class="punto ' + (k.verificada ? 'ok' : 'no') + '"></span>' +
-          '<span class="skills-nombre" title="' + esc(k.nombre) + '">' + esc(nombreCorto(k.nombre, 52)) + '</span>' +
+          '<span class="skills-nombre" title="' + esc(k.nombre) + '">' + esc(nombreSkill(k.nombre, 52)) + '</span>' +
           '<span class="skills-presets">' + (k.presets && k.presets.length
             ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets')
             : ((k.control && k.control.length) ? esc(k.control.join(' · ')) : 'sin presets')) + '</span></div>';
