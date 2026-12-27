@@ -173,10 +173,12 @@
 
   function filaCola(p, it, curso) {
     const partes = ['<span class="proy">' + esc(p.nombre) + '</span>', '<span class="num">#' + it.n + '</span>'];
+    // Badge de prioridad y area a la vista: se distinguen sin abrir GitHub.
+    if (it.prio) partes.push('<span class="prio prio-' + esc(String(it.prio).toLowerCase()) + '">' + esc(it.prio) + '</span>');
     const corto = nombreCorto(it);
     if (corto) partes.push('<span class="titulo">' + esc(corto) + '</span>');
     else if (it.titulo) partes.push('<span class="titulo">' + esc(it.titulo) + '</span>');
-    if (!corto && !it.titulo && it.area) partes.push('<span class="area">' + esc(it.area) + '</span>');
+    if (it.area) partes.push('<span class="area">' + esc(it.area) + '</span>');
     return '<a class="cola-fila' + (curso ? ' curso' : '') + '" href="' + esc(it.url || p.url || '#') + '" target="_blank" rel="noopener">' +
       partes.join('') + '</a>';
   }
@@ -781,9 +783,11 @@
       const dentro = (!k.sin_archivo && enlaceFiable(k.url))
         ? '<a href="' + esc(k.url) + '" target="_blank" rel="noopener">' + nom + '</a>'
         : '<span>' + nom + '</span>';
-      const extra = (k.presets && k.presets.length)
-        ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets')
-        : (k.nota ? esc(nombreSkill(k.nota, 46)) : '');
+      const extra = k.donde_corre
+        ? esc(nombreSkill(k.donde_corre, 30))
+        : ((k.presets && k.presets.length)
+          ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets')
+          : (k.nota ? esc(nombreSkill(k.nota, 46)) : ''));
       return '<div class="skills-fila"><span class="punto ' + (k.sin_archivo ? '' : 'ok') + '"></span>' +
         '<span class="skills-nombre" title="' + esc(k.nombre) + '">' + dentro + '</span>' +
         (extra ? '<span class="skills-presets">' + extra + '</span>' : '') + '</div>';
