@@ -408,6 +408,6 @@ body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out i
   .skills-fila { flex-wrap: wrap; }
   .skills-fila .punto { flex: 0 0 auto; }
   .skills-nombre { flex: 1 1 calc(100% - 15px); }
-  .skills-presets { flex: 0 0 auto; margin-left: 15px; white-space: normal; }
+  .skills-presets { flex: 0 0 auto; margin-left: 15px; white-space: normal; max-width: 100%; overflow-wrap: normal; word-break: normal; text-align: left; }
 }
 .skills-nota { font-size: 11.5px; color: var(--gris); margin: 0 0 6px 15px; }
