@@ -747,15 +747,26 @@
             '<span class="cuando">' + fechaCorta(c.cerrada) + '</span></div>').join('')
         : '<div class="hist-vacio">todavía no hay tareas cerradas</div>';
     }
+    estado.histCerradas = cerradas.length;
     const pulsos = (d.hardware && d.hardware.pulso && d.hardware.pulso.historial) || [];
     pintarPulsos(pulsos);
+  }
+
+  // El sello junta las dos listas: las cerradas vienen del resumen y los pulsos
+  // del fetch aparte de /pulso.json, asi que se recalcula desde los dos lados.
+  function selloHistorial() {
     const sello = $('#hist-sello');
-    if (sello) sello.textContent = cerradas.length + ' cerradas · ' + pulsos.length + ' pulsos';
+    if (!sello) return;
+    const c = estado.histCerradas || 0;
+    const p = estado.histPulsos || 0;
+    sello.textContent = c + ' cerradas · ' + p + ' pulsos';
   }
 
   function pintarPulsos(pulsos) {
     const caja = $('#hist-pulsos');
     if (!caja) return;
+    estado.histPulsos = pulsos.length;
+    selloHistorial();
     if (!pulsos.length) {
       caja.innerHTML = '<div class="hist-vacio">sin pulsos guardados todavía</div>';
       return;
