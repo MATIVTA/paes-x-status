@@ -760,6 +760,21 @@
     return /^https:\/\/github\.com\/MATIVTA\/[A-Za-z0-9_.\-]+\/(blob|commit|tree)\/[^\s"'<>]+$/i.test(String(u || ''));
   }
 
+  // Corta por comas completas, sin puntos suspensivos: "build:gratis,
+  // build:completo,build:preview" se queda con los trozos que entran enteros.
+  function porComas(txt, tope) {
+    const t = String(txt || '').trim();
+    if (t.length <= tope) return t;
+    const partes = t.split(',').map((x) => x.trim()).filter(Boolean);
+    let salida = '';
+    for (const trozo of partes) {
+      const prueba = salida ? salida + ',' + trozo : trozo;
+      if (prueba.length > tope && salida) break;
+      salida = prueba;
+    }
+    return salida || partes[0] || t.slice(0, tope);
+  }
+
   function pintarSkills() {
     const d = estado.datos || {};
     const s = d.skills || {};
@@ -784,7 +799,7 @@
         ? '<a href="' + esc(k.url) + '" target="_blank" rel="noopener">' + nom + '</a>'
         : '<span>' + nom + '</span>';
       const extra = k.donde_corre
-        ? esc(nombreSkill(k.donde_corre, 30))
+        ? esc(porComas(k.donde_corre, 46))
         : ((k.presets && k.presets.length)
           ? k.presets.length + (k.presets.length === 1 ? ' preset' : ' presets')
           : (k.nota ? esc(nombreSkill(k.nota, 46)) : ''));
