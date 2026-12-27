@@ -332,7 +332,7 @@
         '<span class="ind-k">Bóveda</span>' +
         '<span class="ind-v">' + (sync ? hace(sync) : '—') + '</span>' +
         '<span class="ind-s"><i class="punto ' + (fresco ? 'ok' : 'ambar') + '"></i>' +
-          'último commit · latido ' + (vivo ? hace(hw.laptop.ultimo) : 'sin dato') + '</span></div>';
+          'último commit de la bóveda</span></div>';
   }
 
   /* ---------- kpis ---------- */
