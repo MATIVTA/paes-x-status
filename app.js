@@ -671,6 +671,7 @@
     $('#sello').textContent = 'Actualizado ' + fechaCorta(d.generado);
     dibujarFranja();
     dibujarKanban();
+    pintarHistorial();
     dibujarKpis();
     dibujarDona();
     dibujarBarras();
@@ -724,10 +725,53 @@
     try {
       const r = await fetch(url, { cache: 'no-store' });
       if (!r.ok) return;
-      pintarPulso(await r.json());
+      const p = await r.json();
+      pintarPulso(p);
+      if (p && p.historial) pintarPulsos(p.historial);
     } catch (e) {
       // sin pulso no se toca nada: queda lo ultimo que se supo
     }
+  }
+
+  /* ---------- historial ---------- */
+  // Tareas cerradas: salen de los issues cerrados que el Worker ya lee en su
+  // cron de 10 min. Pulso: los últimos 20 que guarda el mismo JSON del pulso.
+  function pintarHistorial() {
+    const d = estado.datos || {};
+    const cerradas = d.historial_cerradas || [];
+    const cajaC = $('#hist-cerradas');
+    if (cajaC) {
+      cajaC.innerHTML = cerradas.length
+        ? cerradas.map((c) => '<div class="hist-fila"><span class="num">#' + esc(String(c.n)) + '</span>' +
+            '<span class="titulo">' + esc(c.titulo || c.area || 'sin título público') + '</span>' +
+            '<span class="cuando">' + fechaCorta(c.cerrada) + '</span></div>').join('')
+        : '<div class="hist-vacio">todavía no hay tareas cerradas</div>';
+    }
+    const pulsos = (d.hardware && d.hardware.pulso && d.hardware.pulso.historial) || [];
+    pintarPulsos(pulsos);
+    const sello = $('#hist-sello');
+    if (sello) sello.textContent = cerradas.length + ' cerradas · ' + pulsos.length + ' pulsos';
+  }
+
+  function pintarPulsos(pulsos) {
+    const caja = $('#hist-pulsos');
+    if (!caja) return;
+    if (!pulsos.length) {
+      caja.innerHTML = '<div class="hist-vacio">sin pulsos guardados todavía</div>';
+      return;
+    }
+    const hora = (iso) => {
+      const f = new Date(iso);
+      return isNaN(f) ? '—' : f.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    };
+    caja.innerHTML = pulsos.slice().reverse().map((p) => {
+      const c = p.disco_c && p.disco_c.total_gb ? nf1.format(p.disco_c.libre_gb) + ' GB' : '—';
+      const e = p.disco_e && p.disco_e.total_gb ? nf1.format(p.disco_e.libre_gb) + ' GB' : '—';
+      const act = p.activo ? 'leyendo ' + tasa(p.lectura_bps) : 'en reposo';
+      return '<div class="hist-fila' + (p.activo ? ' vivo' : '') + '"><span class="num">' + hora(p.recibido || p.ts) + '</span>' +
+        '<span class="titulo">' + act + '</span>' +
+        '<span class="cuando">C: ' + c + ' · E: ' + e + '</span></div>';
+    }).join('');
   }
 
   async function cargar(recargar) {
@@ -799,6 +843,17 @@
     $('#recargar').addEventListener('click', () => cargar(true));
     latirPulso();
     setInterval(latirPulso, 10000);
+    const hist = $('#hist-toggle');
+    if (hist) {
+      hist.addEventListener('click', () => {
+        const caja = $('#hist-bloque');
+        const abierto = hist.getAttribute('aria-expanded') !== 'false';
+        hist.setAttribute('aria-expanded', String(!abierto));
+        if (caja) caja.classList.toggle('plegada', abierto);
+        const fl = hist.querySelector('.flecha');
+        if (fl) fl.textContent = abierto ? '▸' : '▾';
+      });
+    }
     window.addEventListener('resize', () => {
       Object.values(estado.graficos).forEach((g) => g.resize());
       if (estado.datos) dibujarKanban();
