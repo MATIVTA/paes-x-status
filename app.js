@@ -181,7 +181,7 @@
       partes.join('') + '</a>';
   }
 
-  let COLUMNA_KANBAN = 'siguiente';
+  let COLUMNA_KANBAN = 'encurso';
   const COLUMNAS_ABIERTAS = new Set();
 
   function dibujarKanban() {
