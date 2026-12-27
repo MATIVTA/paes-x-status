@@ -57,6 +57,27 @@
     <div class="kanban" id="kanban"></div>
   </section>
 
+  <section class="bloque bloque-historial plegada" id="hist-bloque">
+    <div class="bloque-cabecera">
+      <button type="button" class="plegable" id="hist-toggle" aria-expanded="false" aria-controls="hist-cuerpo">
+        <span class="flecha" aria-hidden="true">▸</span> Historial
+      </button>
+      <span class="sello-mini" id="hist-sello"></span>
+    </div>
+    <div class="hist-cuerpo" id="hist-cuerpo">
+      <div class="hist-dos">
+        <div class="hist-bloque">
+          <h3>Tareas cerradas</h3>
+          <div class="hist-lista" id="hist-cerradas"></div>
+        </div>
+        <div class="hist-bloque">
+          <h3>Actividad de la máquina</h3>
+          <div class="hist-lista" id="hist-pulsos"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="dos-columnas">
     <div class="columna">
       <article class="tarjeta tarjeta-dona">
