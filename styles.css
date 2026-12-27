@@ -356,7 +356,8 @@ body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out i
 /* Historial: misma cabecera plegable que la cola, dos listas adentro */
 .bloque-historial.plegada .hist-cuerpo { display: none; }
 .bloque-historial .plegable .flecha { display: inline-block; width: 12px; }
-.hist-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 4px 2px 2px; }
+.hist-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 4px 2px 2px; }
+.hist-bloque { min-width: 0; }
 .hist-bloque h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); }
 .hist-lista { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding-right: 8px; }
 .hist-fila { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--gris-claro); min-width: 0; }
@@ -366,8 +367,8 @@ body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out i
 .hist-fila.vivo .num { color: var(--naranja); }
 .hist-vacio { color: var(--gris); font-size: 12.5px; }
 @media (max-width: 980px) {
-  .hist-dos { grid-template-columns: 1fr; }
+  .hist-dos { grid-template-columns: minmax(0, 1fr); }
   .hist-lista { max-height: none; }
-  .hist-fila { flex-wrap: wrap; }
-  .hist-fila .cuando { margin-left: 0; }
+  .hist-fila { flex-wrap: nowrap; }
+  .hist-fila .cuando { margin-left: auto; }
 }
