@@ -390,3 +390,4 @@ body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out i
 @media (max-width: 980px) {
   .bloque-skills .skills-cuerpo { grid-template-columns: minmax(0, 1fr); }
 }
+.skills-nota { font-size: 11.5px; color: var(--gris); margin: 0 0 6px 15px; }
