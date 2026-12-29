@@ -536,6 +536,22 @@
   }
 
   /* ---------- boveda y decisiones ---------- */
+  // Pie del grafo: estado contra el commit real, nunca un numero vacio.
+  function pieGrafo(g) {
+    const m = g && g.manifest;
+    if (!m) return 'Sin manifiesto del grafo todavía.';
+    const corto = (x) => String(x || '').slice(0, 7);
+    let estado;
+    if (m.al_dia) estado = 'Al día con el repo';
+    else if (m.atras_commits != null) estado = m.atras_commits + (m.atras_commits === 1 ? ' commit atrás' : ' commits atrás');
+    else estado = 'Atrás de main (' + (corto(m.sha) || '?') + ' → ' + (corto(m.head) || '?') + ')';
+    const lectura = m.parcial
+      ? ' · lectura parcial: ' + nf.format(m.archivos) + ' de ' + nf.format(m.intentados) + ' archivos' +
+        (m.corridas_parciales > 1 ? ' (' + m.corridas_parciales + ' corridas seguidas)' : '')
+      : '';
+    return estado + ' · generado ' + hace(m.generado) + lectura + '.';
+  }
+
   function dibujarBoveda() {
     const g = estado.datos.grafo;
     const cod = estado.datos.codigo || null;
@@ -564,8 +580,7 @@
       '<div class="fila total"><span>Por proyecto</span><b></b></div>' + filas +
       '</div>' + codigo +
       '<p class="pie">' + (g.huerfanas && g.huerfanas.length ? 'Huérfana: ' + esc(g.huerfanas.join(', ')) + '. ' : '') +
-      (g.manifest ? (g.manifest.al_dia ? 'Al día con el repo · ' : (g.manifest.atras_commits + ' commits atrás · ')) +
-        'generado ' + hace(g.manifest.generado) + '.' : 'Sin manifiesto del grafo todavía.') +
+      pieGrafo(g) +
       ' Solo conteos: el texto de las notas vive en la bóveda.</p>';
   }
 
