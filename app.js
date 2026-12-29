@@ -564,7 +564,9 @@
       '<div class="fila total"><span>Por proyecto</span><b></b></div>' + filas +
       '</div>' + codigo +
       '<p class="pie">' + (g.huerfanas && g.huerfanas.length ? 'Huérfana: ' + esc(g.huerfanas.join(', ')) + '. ' : '') +
-      'Última sync ' + hace(g.ultima_sync) + '. Solo conteos: el texto de las notas vive en la bóveda.</p>';
+      (g.manifest ? (g.manifest.al_dia ? 'Al día con el repo · ' : (g.manifest.atras_commits + ' commits atrás · ')) +
+        'generado ' + hace(g.manifest.generado) + '.' : 'Sin manifiesto del grafo todavía.') +
+      ' Solo conteos: el texto de las notas vive en la bóveda.</p>';
   }
 
   /* ---------- panel lateral ---------- */
@@ -716,7 +718,14 @@
   /* ---------- arranque ---------- */
   async function pintar(d) {
     estado.datos = d;
-    $('#sello').textContent = 'Actualizado ' + fechaCorta(d.generado);
+    // Si el resumen publicado viene incompleto, se dice en el sello. Un panel
+    // que sirve datos viejos sin avisar es peor que uno que dice "parcial".
+    const minutos = d.generado ? (Date.now() - new Date(d.generado).getTime()) / 60000 : null;
+    const viejo = minutos != null && minutos > 25;
+    const parcial = d.parcial && d.parcial.valor;
+    $('#sello').innerHTML = 'Actualizado ' + fechaCorta(d.generado) +
+      (parcial ? ' <span class="chip alerta" title="' + esc(((d.parcial.repos || []).map((r) => r.repo + ': ' + r.error).join(' · ')) || 'falta analytics') + '">parcial</span>' : '') +
+      (viejo ? ' <span class="chip alerta" title="el build no se publica desde hace ' + Math.round(minutos) + ' min">atrasado</span>' : '');
     dibujarFranja();
     dibujarKanban();
     pintarHistorial();
