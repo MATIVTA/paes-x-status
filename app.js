@@ -913,8 +913,8 @@
         ? cerradas.map((c) => {
             const t = porN.get(Number(c.n));
             const marca = t
-              ? '<span class="talla' + (t.excede ? ' alta' : '') + '" title="' + (t.excede ? 'superó la talla esperada' : 'dentro de la talla') + '">' +
-                  'talla ' + esc(t.esperada) + ' · ' + nf1.format(t.dias) + ' d · ' + t.commits + ' commits' + (t.excede ? ' ⚠' : '') + '</span>'
+              ? '<span class="talla' + (t.excede ? ' alta' : '') + '" title="' + (t.asumida ? 'talla puesta por el workflow, no cuenta para el sobretiempo' : (t.excede ? 'superó la talla esperada' : 'dentro de la talla')) + '">' +
+                  'talla ' + esc(t.esperada) + (t.asumida ? ' (asumida)' : '') + ' · ' + nf1.format(t.dias) + ' d · ' + t.commits + ' commits' + (t.excede ? ' ⚠' : '') + '</span>'
               : '';
             return '<div class="hist-fila"><span class="num">#' + esc(String(c.n)) + '</span>' +
               '<span class="titulo">' + esc(c.titulo || c.area || 'sin título público') + '</span>' + marca +
