@@ -414,3 +414,10 @@ body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out i
   .skills-presets { flex: 0 0 auto; margin-left: 15px; white-space: normal; max-width: 100%; overflow-wrap: normal; word-break: normal; text-align: left; }
 }
 .skills-nota { font-size: 11.5px; color: var(--gris); margin: 0 0 6px 15px; }
+
+/* Leyenda de la dona: frente sin issues, y pie con el origen de cada numero. */
+.leyenda li.sin{opacity:.55}
+.leyenda li small{color:#7e858e;font-size:10.5px;margin-left:6px}
+.leyenda li i.vacio{background:transparent;border:1px dashed rgba(255,255,255,.28)}
+#dona-pie{font-size:10.5px;line-height:1.5;margin-top:8px;color:#7e858e}
+#dona-pie code{color:#00E1CD;font-size:10.5px}
