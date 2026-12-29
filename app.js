@@ -112,13 +112,16 @@
       if (estado.tab !== 'todo') {
         pie.textContent = '';
       } else {
-        const linea = conIssues.reduce((n, a) => n + (a.con_linea || 0), 0);
-        const respaldo = conIssues.reduce((n, a) => n + (a.por_milestone || 0), 0);
         const vacios = areas.filter((a) => !a.total).map((a) => a.nombre);
-        pie.innerHTML = 'Cada número sale de los issues reales del repo Arcade, agrupados por la línea <code>Frente:</code> de su cuerpo (' +
-          linea + ' issues con la línea' + (respaldo ? ', ' + respaldo + ' por milestone mientras se agrega' : '') +
-          '). Porcentaje = cerradas sobre total del frente.' +
-          (vacios.length ? ' Sin issues todavía: ' + esc(vacios.join(', ')) + '.' : '');
+        const t = (estado.datos && estado.datos.tallas) || null;
+        const cortes = t && t.cortes ? t.cortes : null;
+        const tallaTxt = cortes && cortes.dias[0] != null
+          ? ' Talla: S hasta ' + nf1.format(cortes.dias[0]) + ' d y ' + cortes.commits[0] + ' commits · M hasta ' +
+            nf1.format(cortes.dias[1]) + ' d y ' + cortes.commits[1] + ' · L el resto (sobre ' + t.muestra + ' issues cerrados).'
+          : '';
+        pie.innerHTML = 'Cada número sale de los issues reales del repo Arcade, agrupados por su etiqueta de prioridad ' +
+          '(P0 lanzamiento, P1 producto, P2 soporte y pulido). Porcentaje = cerradas sobre total de la prioridad.' +
+          (vacios.length ? ' Sin issues todavía: ' + esc(vacios.join(', ')) + '.' : '') + tallaTxt;
       }
     }
 
@@ -881,10 +884,18 @@
     const cerradas = d.historial_cerradas || [];
     const cajaC = $('#hist-cerradas');
     if (cajaC) {
+      const porN = new Map(((d.tallas && d.tallas.items) || []).map((t) => [Number(t.n), t]));
       cajaC.innerHTML = cerradas.length
-        ? cerradas.map((c) => '<div class="hist-fila"><span class="num">#' + esc(String(c.n)) + '</span>' +
-            '<span class="titulo">' + esc(c.titulo || c.area || 'sin título público') + '</span>' +
-            '<span class="cuando">' + fechaCorta(c.cerrada) + '</span></div>').join('')
+        ? cerradas.map((c) => {
+            const t = porN.get(Number(c.n));
+            const marca = t
+              ? '<span class="talla' + (t.excede ? ' alta' : '') + '" title="' + (t.excede ? 'superó la talla esperada' : 'dentro de la talla') + '">' +
+                  'talla ' + esc(t.esperada) + ' · ' + nf1.format(t.dias) + ' d · ' + t.commits + ' commits' + (t.excede ? ' ⚠' : '') + '</span>'
+              : '';
+            return '<div class="hist-fila"><span class="num">#' + esc(String(c.n)) + '</span>' +
+              '<span class="titulo">' + esc(c.titulo || c.area || 'sin título público') + '</span>' + marca +
+              '<span class="cuando">' + fechaCorta(c.cerrada) + '</span></div>';
+          }).join('')
         : '<div class="hist-vacio">todavía no hay tareas cerradas</div>';
     }
     estado.histCerradas = cerradas.length;
