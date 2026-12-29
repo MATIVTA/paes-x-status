@@ -93,16 +93,44 @@
       ? '<strong>' + pct + '%</strong><span>' + cerradas + ' de ' + total + ' cerradas</span>'
       : '<strong>—</strong><span>sin tareas</span>';
 
+    // Un frente sin issues no se pinta en cero: se marca "sin issues" y queda
+    // fuera de la dona, pero visible en la leyenda con su estado real.
+    const conIssues = areas.filter((a) => a.total > 0);
     const leyenda = $('#dona-leyenda');
     leyenda.innerHTML = areas.length
-      ? areas.map((a, i) => '<li><i style="background:' + COLORES[i % COLORES.length] + '"></i>' + esc(a.nombre) + '<b>' + nf1.format(a.pct) + '%</b></li>').join('')
+      ? areas.map((a) => {
+          const i = conIssues.indexOf(a);
+          const punto = a.total > 0 ? '<i style="background:' + COLORES[i % COLORES.length] + '"></i>' : '<i class="vacio"></i>';
+          const valor = a.total > 0 ? nf1.format(a.pct) + '%' : 'sin issues';
+          const detalle = a.total > 0 ? '<small>' + a.cerradas + '/' + a.total + '</small>' : '';
+          return '<li' + (a.total > 0 ? '' : ' class="sin"') + '>' + punto + esc(a.nombre) + detalle + '<b>' + valor + '</b></li>';
+        }).join('')
       : '<li>Sin milestones en este proyecto.</li>';
+
+    const pie = $('#dona-pie');
+    if (pie) {
+      if (estado.tab !== 'todo') {
+        pie.textContent = '';
+      } else {
+        const linea = conIssues.reduce((n, a) => n + (a.con_linea || 0), 0);
+        const respaldo = conIssues.reduce((n, a) => n + (a.por_milestone || 0), 0);
+        const vacios = areas.filter((a) => !a.total).map((a) => a.nombre);
+        pie.innerHTML = 'Cada número sale de los issues reales del repo Arcade, agrupados por la línea <code>Frente:</code> de su cuerpo (' +
+          linea + ' issues con la línea' + (respaldo ? ', ' + respaldo + ' por milestone mientras se agrega' : '') +
+          '). Porcentaje = cerradas sobre total del frente.' +
+          (vacios.length ? ' Sin issues todavía: ' + esc(vacios.join(', ')) + '.' : '');
+      }
+    }
 
     montarGrafico('dona', {
       tooltip: {
         backgroundColor: '#0f1416', borderColor: 'rgba(255,255,255,.12)', borderWidth: 1,
         textStyle: { color: '#fff', fontSize: 12 },
-        formatter: (p) => p.name + '<br>' + p.value + ' tareas · ' + nf1.format(p.percent) + '% del total',
+        formatter: (p) => {
+          const a = areas.find((x) => x.nombre === p.name);
+          if (!a) return p.name;
+          return p.name + '<br>' + a.cerradas + ' cerradas de ' + a.total + ' · ' + nf1.format(a.pct) + '% del frente';
+        },
       },
       series: [{
         type: 'pie',
@@ -113,7 +141,7 @@
         label: { show: false },
         labelLine: { show: false },
         emphasis: { scale: false, itemStyle: { shadowBlur: 0 } },
-        data: areas.map((a, i) => ({ name: a.nombre, value: a.total, itemStyle: { color: COLORES[i % COLORES.length] } })),
+        data: conIssues.map((a, i) => ({ name: a.nombre, value: a.total, itemStyle: { color: COLORES[i % COLORES.length] } })),
       }],
     });
   }
@@ -178,7 +206,6 @@
     // linea corta con el estado real de hoy.
     const cab = ['<span class="proy">' + esc(p.nombre) + '</span>'];
     if (it.prio) cab.push('<span class="prio prio-' + esc(String(it.prio).toLowerCase()) + '">' + esc(it.prio) + '</span>');
-    if (it.area) cab.push('<span class="area">' + esc(it.area) + '</span>');
     const corto = nombreCorto(it) || it.titulo || '';
     const titulo = '#' + it.n + (corto ? ' · ' + corto : '');
     const estado = String(it.estado || '').trim();
