@@ -174,15 +174,19 @@
   }
 
   function filaCola(p, it, curso) {
-    const partes = ['<span class="proy">' + esc(p.nombre) + '</span>', '<span class="num">#' + it.n + '</span>'];
-    // Badge de prioridad y area a la vista: se distinguen sin abrir GitHub.
-    if (it.prio) partes.push('<span class="prio prio-' + esc(String(it.prio).toLowerCase()) + '">' + esc(it.prio) + '</span>');
-    const corto = nombreCorto(it);
-    if (corto) partes.push('<span class="titulo">' + esc(corto) + '</span>');
-    else if (it.titulo) partes.push('<span class="titulo">' + esc(it.titulo) + '</span>');
-    if (it.area) partes.push('<span class="area">' + esc(it.area) + '</span>');
+    // Formato pedido: "#XX · Módulo · Acción concreta" arriba, y debajo una
+    // linea corta con el estado real de hoy.
+    const cab = ['<span class="proy">' + esc(p.nombre) + '</span>'];
+    if (it.prio) cab.push('<span class="prio prio-' + esc(String(it.prio).toLowerCase()) + '">' + esc(it.prio) + '</span>');
+    if (it.area) cab.push('<span class="area">' + esc(it.area) + '</span>');
+    const corto = nombreCorto(it) || it.titulo || '';
+    const titulo = '#' + it.n + (corto ? ' · ' + corto : '');
+    const estado = String(it.estado || '').trim();
     return '<a class="cola-fila' + (curso ? ' curso' : '') + '" href="' + esc(it.url || p.url || '#') + '" target="_blank" rel="noopener">' +
-      partes.join('') + '</a>';
+      '<div class="cola-cab">' + cab.join('') + '</div>' +
+      '<div class="titulo">' + esc(titulo) + '</div>' +
+      (estado ? '<div class="estado">' + esc(estado) + '</div>' : '') +
+      '</a>';
   }
 
   let COLUMNA_KANBAN = 'siguiente';
