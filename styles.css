@@ -421,3 +421,7 @@ body.pulso-vivo .franja .ind.luz-cian { animation: pulso-cian 1.4s ease-in-out i
 .leyenda li i.vacio{background:transparent;border:1px dashed rgba(255,255,255,.28)}
 #dona-pie{font-size:10.5px;line-height:1.5;margin-top:8px;color:#7e858e}
 #dona-pie code{color:#00E1CD;font-size:10.5px}
+
+/* Marca de talla en las tareas cerradas: verde si entro, naranja si se paso. */
+.hist-fila .talla{font-size:10.5px;color:#7e858e;white-space:nowrap}
+.hist-fila .talla.alta{color:#FF5500}
