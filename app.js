@@ -116,8 +116,11 @@
         const t = (estado.datos && estado.datos.tallas) || null;
         const cortes = t && t.cortes ? t.cortes : null;
         const tallaTxt = cortes && cortes.dias[0] != null
-          ? ' Talla: S hasta ' + nf1.format(cortes.dias[0]) + ' d y ' + cortes.commits[0] + ' commits · M hasta ' +
-            nf1.format(cortes.dias[1]) + ' d y ' + cortes.commits[1] + ' · L el resto (sobre ' + t.muestra + ' issues cerrados).'
+          ? ' Talla: S hasta ' + nf1.format(cortes.dias[0]) + (cortes.dias[0] === 1 ? ' día' : ' días') +
+            ' · M hasta ' + nf1.format(cortes.dias[1]) + ' días · L el resto.' +
+            (cortes.manual
+              ? ' Cortes fijados a mano, no medidos: con ' + t.muestra + ' issues cerrados la historia todavía no alcanza para sacarlos.'
+              : ' Medidos sobre ' + t.muestra + ' issues cerrados.')
           : '';
         pie.innerHTML = 'Cada número sale de los issues reales del repo Arcade, agrupados por su etiqueta de prioridad ' +
           '(P0 lanzamiento, P1 producto, P2 soporte y pulido). Porcentaje = cerradas sobre total de la prioridad.' +
