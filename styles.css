@@ -213,6 +213,9 @@ body{
   .cola-fila .area { flex: 0 0 100%; margin-left: 0; }
 }
 .cola-fila .titulo { color: var(--blanco); }
+.cola-fila { flex-direction: column; align-items: stretch; gap: 3px; }
+.cola-fila .cola-cab { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cola-fila .estado { color: var(--gris); font-size: 11.5px; line-height: 1.3; }
 .cola-fila.curso { border-color: rgba(255, 85, 0, .6); box-shadow: inset 3px 0 0 var(--naranja); }
 .cola-fila.curso .proy { color: var(--naranja); }
 .cola-vacio { color: var(--gris); font-size: 13px; padding: 4px 2px; }
