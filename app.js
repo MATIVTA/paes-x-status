@@ -580,7 +580,7 @@
       '<div class="fila total"><span>Por proyecto</span><b></b></div>' + filas +
       '</div>' + codigo +
       '<p class="pie">' + (g.huerfanas && g.huerfanas.length ? 'Huérfana: ' + esc(g.huerfanas.join(', ')) + '. ' : '') +
-      pieGrafo(g) +
+      pieGrafo((estado.datos && estado.datos.codigo) || g) +
       ' Solo conteos: el texto de las notas vive en la bóveda.</p>';
   }
 
