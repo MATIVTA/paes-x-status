@@ -245,16 +245,16 @@
       const tr = p.trabajo || {};
       for (const r of (tr.runs_ahora || [])) {
         enCurso.push('<a class="cola-fila curso vivo" href="' + esc(r.url || p.url || '#') + '" target="_blank" rel="noopener">' +
-          '<span class="proy">' + esc(p.nombre) + '</span>' +
-          '<span class="titulo">' + esc(r.nombre || 'corrida en curso') + '</span>' +
-          '<span class="area">' + esc(r.rama || '') + ' · ' + esc(r.estado || 'en curso') + '</span></a>');
+          '<div class="cola-cab"><span class="proy">' + esc(p.nombre) + '</span></div>' +
+          '<div class="titulo">' + esc(r.nombre || 'corrida en curso') + '</div>' +
+          '<div class="estado">' + esc(r.rama || '') + ' · ' + esc(r.estado || 'en curso') + '</div></a>');
       }
       for (const x of (tr.ramas || [])) {
         const cuando = x.ultimo ? hace(x.ultimo) : '';
         enCurso.push('<a class="cola-fila curso" href="' + esc(x.url || p.url || '#') + '" target="_blank" rel="noopener">' +
-          '<span class="proy">' + esc(p.nombre) + '</span>' +
-          '<span class="titulo">rama ' + esc(x.rama || '') + '</span>' +
-          '<span class="area">' + (x.commits_hoy ? x.commits_hoy + ' commit' + (x.commits_hoy === 1 ? '' : 's') + ' hoy · ' : '') + esc(cuando) + '</span></a>');
+          '<div class="cola-cab"><span class="proy">' + esc(p.nombre) + '</span></div>' +
+          '<div class="titulo">rama ' + esc(x.rama || '') + '</div>' +
+          '<div class="estado">' + (x.commits_hoy ? x.commits_hoy + ' commit' + (x.commits_hoy === 1 ? '' : 's') + ' hoy · ' : '') + esc(cuando) + '</div></a>');
       }
     }
     // Lo que se está trabajando al vuelo en el chat, sin issue: sale de la
