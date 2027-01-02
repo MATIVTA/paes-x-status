@@ -231,6 +231,7 @@
     const proyectos = (estado.datos.proyectos || []).filter((p) => estado.tab === 'todo' || p.id === estado.tab);
     const enCurso = [], siguiente = [], cerradasFilas = [], okFilas = [];
     let cerradasHoy = 0;
+    let abiertasReales = 0;
     for (const p of proyectos) {
       const c = p.cola || {};
       for (const it of (c.en_curso || [])) enCurso.push(filaCola(p, it, true));
@@ -238,6 +239,23 @@
       for (const it of (c.esperando_ok || [])) okFilas.push(filaCola(p, it, false));
       for (const it of (c.cerradas_hoy_items || [])) cerradasFilas.push(filaCola(p, it, false));
       cerradasHoy += c.cerradas_hoy || 0;
+      abiertasReales += c.abiertas || 0;
+      // Trabajo en curso medido en el repo: corridas de Actions andando y ramas
+      // con commits de hoy. No depende de que alguien etiquete un issue.
+      const tr = p.trabajo || {};
+      for (const r of (tr.runs_ahora || [])) {
+        enCurso.push('<a class="cola-fila curso vivo" href="' + esc(r.url || p.url || '#') + '" target="_blank" rel="noopener">' +
+          '<span class="proy">' + esc(p.nombre) + '</span>' +
+          '<span class="titulo">' + esc(r.nombre || 'corrida en curso') + '</span>' +
+          '<span class="area">' + esc(r.rama || '') + ' · ' + esc(r.estado || 'en curso') + '</span></a>');
+      }
+      for (const x of (tr.ramas || [])) {
+        const cuando = x.ultimo ? hace(x.ultimo) : '';
+        enCurso.push('<a class="cola-fila curso" href="' + esc(x.url || p.url || '#') + '" target="_blank" rel="noopener">' +
+          '<span class="proy">' + esc(p.nombre) + '</span>' +
+          '<span class="titulo">rama ' + esc(x.rama || '') + '</span>' +
+          '<span class="area">' + (x.commits_hoy ? x.commits_hoy + ' commit' + (x.commits_hoy === 1 ? '' : 's') + ' hoy · ' : '') + esc(cuando) + '</span></a>');
+      }
     }
     // Lo que se está trabajando al vuelo en el chat, sin issue: sale de la
     // sección "En vuelo" de docs/AUDIT_STATE.md del Arcade, y el Worker manda
@@ -305,7 +323,7 @@
       b.setAttribute('aria-selected', String(b.dataset.col === COLUMNA_KANBAN));
     });
     const selloCola = $('#cola-sello');
-    if (selloCola) selloCola.textContent = (siguiente.length + enCurso.length) + ' abiertas · ' + cerradasHoy + ' cerradas hoy';
+    if (selloCola) selloCola.textContent = abiertasReales + ' abiertas · ' + cerradasHoy + ' cerradas hoy';
 
     // La pestaña del proyecto con algo en curso también se resalta.
     const activos = new Set();
