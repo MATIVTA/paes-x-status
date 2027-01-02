@@ -981,9 +981,31 @@
     }).join('');
   }
 
+  // Ultimo resumen guardado en el navegador: se pinta al instante y despues se
+  // reemplaza por el fresco. La hora del guardado queda a la vista.
+  const CLAVE_LOCAL = 'estado-resumen-v1';
+  function leerCache() {
+    try {
+      const t = localStorage.getItem(CLAVE_LOCAL);
+      if (!t) return null;
+      const j = JSON.parse(t);
+      return j && j.datos ? j : null;
+    } catch (e) { return null; }
+  }
+  function guardarCache(datos) {
+    try { localStorage.setItem(CLAVE_LOCAL, JSON.stringify({ guardado: new Date().toISOString(), datos })); } catch (e) { /* sin espacio */ }
+  }
+
   async function cargar(recargar) {
     const sello = $('#sello');
-    sello.textContent = 'cargando…';
+    const cache = recargar ? null : leerCache();
+    if (cache) {
+      // Primero lo guardado: la pagina queda usable antes de pedir nada.
+      pintar(cache.datos);
+      sello.textContent = 'guardado ' + fechaCorta(cache.guardado) + ' · actualizando…';
+    } else {
+      sello.textContent = 'cargando…';
+    }
     try {
       const base = window.ESTADO_API || './resumen.json';
       const url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
@@ -993,10 +1015,13 @@
         try { const cuerpo = await r.json(); detalle = cuerpo && cuerpo.error ? ' · ' + cuerpo.error : ''; } catch (e) { detalle = ''; }
         throw new Error('HTTP ' + r.status + detalle);
       }
-      pintar(await r.json());
-      if (recargar) sello.textContent = 'Actualizado ' + fechaCorta(new Date().toISOString());
+      const datos = await r.json();
+      pintar(datos);
+      guardarCache(datos);
+      sello.textContent = 'Actualizado ' + fechaCorta(datos.generado || new Date().toISOString());
     } catch (e) {
       if (window.__RESUMEN__) { pintar(window.__RESUMEN__); return; }
+      if (cache) { sello.textContent = 'sin conexión · guardado ' + fechaCorta(cache.guardado); return; }
       sello.textContent = 'sin datos';
       document.querySelectorAll('.grafico').forEach((g) => { g.innerHTML = ''; });
       const aviso = document.createElement('div');
